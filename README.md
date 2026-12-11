@@ -200,7 +200,7 @@ Include the single compiled bundle (`dist/viewer/banana-tcg.js`, built from [`sr
 <script type="module" src="./dist/viewer/banana-tcg.js"></script>
 
 <banana-tcg
-  manifest="./demos/solaria-seraphim/card.manifest.json"
+  manifest="./demos/celestia-blossom/card.manifest.json"
   foil-mode="paper-relief"
   paper-thick="1.35"
   paper-grain="0.30"

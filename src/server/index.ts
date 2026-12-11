@@ -120,7 +120,8 @@ function listCards() {
 
   for (const { source, root, urlPrefix } of sources) {
     if (!fs.existsSync(root)) continue;
-    for (const dirent of fs.readdirSync(root, { withFileTypes: true })) {
+    const entries = fs.readdirSync(root, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+    for (const dirent of entries) {
       if (!dirent.isDirectory()) continue;
       const manifestPath = path.join(root, dirent.name, 'card.manifest.json');
       if (!fs.existsSync(manifestPath)) continue;

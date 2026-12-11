@@ -1,0 +1,131 @@
+{
+  "schema": "bananatcg/v1",
+  "mode": "diorama",
+  "title": "Celestia — Azure Blossom (SP-001)",
+  "aspectRatio": 0.6667,
+  "size": [
+    540,
+    810
+  ],
+  "original": "original_clean.png",
+  "extendedArtImage": "extended_art.png",
+  "qaComposite": "qa_layers_composite.png",
+  "params": {
+    "depth": 1.05,
+    "dioramaDepth": 1.05,
+    "paperThick": 1.1,
+    "paperGrain": 1,
+    "normalScale": 1,
+    "relief": 1,
+    "lightPower": 1.12,
+    "lightColor": "#fffcf5",
+    "rimColor": "#f4efe6",
+    "ambient": 0.72,
+    "metallic": 0.35,
+    "shadowStr": 1.05,
+    "foil": 0.25,
+    "etch": 0.35,
+    "foilMode": "paper-relief",
+    "fxType": "none",
+    "slab": "none",
+    "backStyle": "ptcg-jp"
+  },
+  "layers": [
+    {
+      "id": "L1_bg",
+      "role": "background",
+      "label": "Recessed Cardstock Background",
+      "file": "layers/L1_bg.png",
+      "z": -0.26,
+      "paperThick": 0,
+      "opaque": true,
+      "foilWeight": 0.25,
+      "metallic": 0.15,
+      "pinFlat": false,
+      "popout": false,
+      "motion": {
+        "bobX": 0,
+        "bobY": 0,
+        "rotDeg": 0,
+        "alphaPulse": 0
+      },
+      "qa": {
+        "transparentRatio": 0,
+        "hasGenuineTransparency": false,
+        "warning": null
+      }
+    },
+    {
+      "id": "L2_mid",
+      "role": "midground",
+      "label": "Midground Paper Cutout",
+      "file": "layers/L2_mid.png",
+      "z": -0.15,
+      "paperThick": 1.4,
+      "opaque": false,
+      "foilWeight": 0.45,
+      "metallic": 0.35,
+      "pinFlat": false,
+      "popout": false,
+      "motion": {
+        "bobX": 0,
+        "bobY": 0,
+        "rotDeg": 0,
+        "alphaPulse": 0
+      },
+      "qa": {
+        "transparentRatio": 0.9033,
+        "hasGenuineTransparency": true,
+        "warning": null
+      }
+    },
+    {
+      "id": "L3_hero",
+      "role": "hero",
+      "label": "Foreground Hero Paper Cutout",
+      "file": "layers/L3_hero.png",
+      "z": -0.055,
+      "paperThick": 1.7,
+      "opaque": false,
+      "foilWeight": 0.55,
+      "metallic": 0.45,
+      "pinFlat": false,
+      "popout": false,
+      "motion": {
+        "bobX": 0,
+        "bobY": 0,
+        "rotDeg": 0,
+        "alphaPulse": 0
+      },
+      "qa": {
+        "transparentRatio": 0.6127,
+        "hasGenuineTransparency": true,
+        "warning": null
+      }
+    },
+    {
+      "id": "L4_hud",
+      "role": "hud",
+      "label": "Front Frame, Badges & Typography",
+      "file": "layers/L4_hud.png",
+      "z": 0,
+      "paperThick": 0,
+      "opaque": false,
+      "foilWeight": 0.65,
+      "metallic": 0.5,
+      "pinFlat": true,
+      "popout": false,
+      "motion": {
+        "bobX": 0,
+        "bobY": 0,
+        "rotDeg": 0,
+        "alphaPulse": 0
+      },
+      "qa": {
+        "transparentRatio": 0.782,
+        "hasGenuineTransparency": true,
+        "warning": null
+      }
+    }
+  ]
+}

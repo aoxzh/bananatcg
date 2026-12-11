@@ -39,7 +39,7 @@ fs.cpSync(path.join(ROOT, 'demos'), path.join(OUT, 'demos'), { recursive: true }
 // Fix standalone demos/index.html relative viewer path if opened under /demos/
 const demosIndex = path.join(OUT, 'demos/index.html');
 if (fs.existsSync(demosIndex)) {
-  const dHtml = fs.readFileSync(demosIndex, 'utf8').replace('../dist/viewer/banana-tcg.js', '../viewer/banana-tcg.js');
+  const dHtml = fs.readFileSync(demosIndex, 'utf8').replaceAll('../dist/viewer/banana-tcg.js', '../viewer/banana-tcg.js');
   fs.writeFileSync(demosIndex, dHtml, 'utf8');
 }
 

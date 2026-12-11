@@ -114,15 +114,15 @@ let serverHasKey = false;
 
 const STATIC_DEMO_CARDS: VaultCardItem[] = [
   {
-    id: 'demos/chrono-astralis',
+    id: 'demos/celestia-blossom',
     source: 'demos',
-    slug: 'chrono-astralis',
-    title: 'Chrono Astralis — 4-Layer Paper Relief & Extended Art',
+    slug: 'celestia-blossom',
+    title: 'Celestia — Azure Blossom (SP-001)',
     mode: 'diorama',
     foilMode: 'paper-relief',
     layerCount: 4,
     hasExtendedArt: true,
-    manifestUrl: './demos/chrono-astralis/card.manifest.json',
+    manifestUrl: './demos/celestia-blossom/card.manifest.json',
   },
   {
     id: 'demos/solaria-seraphim',
@@ -134,6 +134,17 @@ const STATIC_DEMO_CARDS: VaultCardItem[] = [
     layerCount: 1,
     hasExtendedArt: false,
     manifestUrl: './demos/solaria-seraphim/card.manifest.json',
+  },
+  {
+    id: 'demos/chrono-astralis',
+    source: 'demos',
+    slug: 'chrono-astralis',
+    title: 'Chrono Astralis — 4-Layer Paper Relief & Extended Art',
+    mode: 'diorama',
+    foilMode: 'paper-relief',
+    layerCount: 4,
+    hasExtendedArt: true,
+    manifestUrl: './demos/chrono-astralis/card.manifest.json',
   },
 ];
 
