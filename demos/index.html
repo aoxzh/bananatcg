@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BananaTCG — Live 3D Holographic Card Showcase</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 28px 20px 48px;
+      color: #eef2ff;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 20% 18%, rgba(56, 189, 248, 0.16), transparent 44%),
+        radial-gradient(circle at 80% 82%, rgba(250, 204, 21, 0.14), transparent 44%),
+        #070a14;
+    }
+    header {
+      max-width: 980px;
+      margin: 0 auto 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 28px; letter-spacing: -0.02em; }
+    header p { margin: 0; color: #94a3b8; font-size: 14px; }
+    .langs {
+      display: inline-flex;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+    }
+    .langs button {
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 999px;
+    }
+    .langs button.active { background: rgba(250, 204, 21, 0.2); color: #facc15; }
+    .grid {
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 28px;
+      align-items: start;
+    }
+    .card-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 20px;
+      border-radius: 20px;
+      background: rgba(15, 22, 40, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .card-panel h2 { margin: 0; font-size: 16px; }
+    .card-panel .meta { font-size: 12px; color: #94a3b8; text-align: center; min-height: 34px; display: flex; align-items: center; }
+    banana-tcg { width: min(330px, 84vw); }
+    .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+    button {
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.85);
+      color: #eef2ff;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { border-color: #facc15; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.accent { border-color: rgba(56, 189, 248, 0.5); background: rgba(56, 189, 248, 0.14); color: #bae6fd; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="langs" id="langBar">
+      <button type="button" data-lang="zh">中文</button>
+      <button type="button" data-lang="ja">日本語</button>
+      <button type="button" data-lang="en">EN</button>
+    </div>
+    <h1 id="hdrTitle">BananaTCG 3D Showcase</h1>
+    <p id="hdrSub">Pure unobstructed TCG art · Sculpted per-element 3D relief &amp; fingerprint etching · Drag to orbit 360°</p>
+  </header>
+
+  <main class="grid">
+    <section class="card-panel">
+      <h2>Solaria Seraphim</h2>
+      <div class="meta" id="metaA">Mode A · 1-Shot G-Buffer + Per-Element Sculpted Relief + PTCG SAR Etch</div>
+      <banana-tcg
+        id="cardA"
+        manifest="./solaria-seraphim/card.manifest.json"
+        foil-mode="paper-gold"
+        paper-grain="1.0"
+        slab="none"
+        back-style="ptcg-jp"
+        fx="none"
+        spin-mode="float"
+        gyro
+      ></banana-tcg>
+      <div class="controls">
+        <button data-t="awaken" onclick="document.getElementById('cardA').playAwakenReveal()">✦ 2D→3D Awaken</button>
+        <button data-t="flip" onclick="document.getElementById('cardA').flip()">Flip 360°</button>
+        <button data-t="case" onclick="cycleCase('cardA')">Cycle Case</button>
+        <button data-t="foil" onclick="cycleFoil('cardA')">Cycle Craft</button>
+        <button class="accent" data-t="gif" onclick="exportCardGif('cardA', 'solaria-seraphim', this)">Export 3D GIF</button>
+        <button data-t="html" onclick="exportCardHtml('cardA', 'Solaria Seraphim', this)">Export HTML</button>
+      </div>
+    </section>
+
+    <section class="card-panel">
+      <h2>Chrono Astralis</h2>
+      <div class="meta" id="metaB">Mode B · 4-Layer Extruded 3D Shadowbox Diorama + DTCG SP 24K Gold Relief</div>
+      <banana-tcg
+        id="cardB"
+        manifest="./chrono-astralis/card.manifest.json"
+        foil-mode="paper-relief"
+        paper-thick="1.10"
+        paper-grain="1.0"
+        slab="none"
+        back-style="opcg-nautical"
+        fx="none"
+        spin-mode="float"
+        gyro
+      ></banana-tcg>
+      <div class="controls">
+        <button data-t="awaken" onclick="document.getElementById('cardB').playAwakenReveal()">✦ 2D→3D Awaken</button>
+        <button data-t="flip" onclick="document.getElementById('cardB').flip()">Flip 360°</button>
+        <button data-t="explode" onclick="toggleExploded('cardB')">Exploded Stack</button>
+        <button data-t="case" onclick="cycleCase('cardB')">Cycle Case</button>
+        <button data-t="foil" onclick="cycleFoil('cardB')">Cycle Craft</button>
+        <button class="accent" data-t="gif" onclick="exportCardGif('cardB', 'chrono-astralis', this)">Export 3D GIF</button>
+        <button data-t="html" onclick="exportCardHtml('cardB', 'Chrono Astralis', this)">Export HTML</button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { buildStandaloneCardHtml } from '../dist/viewer/banana-tcg.js';
+
+    const I18N = {
+      zh: {
+        title: 'BananaTCG 3D 立体卡牌展厅',
+        sub: '零遮挡原画展示 · 元素立体浮雕与指纹压纹 · 按住拖动 360° 旋转',
+        metaA: '模式 A · 单次 G-Buffer + 元素浮雕雕刻 + PTCG SAR 指纹压纹',
+        metaB: '模式 B · 4 层实体厚边立体景深盒 + DTCG SP 24K 烫金浮雕',
+        awaken: '✦ 2D→3D 觉醒', flip: '360° 翻转', explode: '爆炸分层', case: '切换卡砖', foil: '切换工艺',
+        gif: '导出 3D GIF', html: '导出网页 (.html)', busy: '渲染中...'
+      },
+      ja: {
+        title: 'BananaTCG 3D ショーケース',
+        sub: 'アート全面表示・要素別立体レリーフ＆指紋加工・ドラッグで 360° 回転',
+        metaA: 'モード A・1ショット G-Buffer＋要素別立体レリーフ＋PTCG SAR 加工',
+        metaB: 'モード B・4層立体厚縁シャドーボックス＋DTCG SP 24K 箔押し',
+        awaken: '✦ 2D→3D 覚醒', flip: '360° 反転', explode: '分解レイヤー', case: 'ケース切替', foil: 'ホロ切替',
+        gif: '3D GIF 保存', html: 'HTML 書出し', busy: '書き出し中...'
+      },
+      en: {
+        title: 'BananaTCG 3D Showcase',
+        sub: 'Pure unobstructed TCG art · Sculpted per-element 3D relief & fingerprint etching · Drag to orbit 360°',
+        metaA: 'Mode A · 1-Shot G-Buffer + Per-Element Sculpted Relief + PTCG SAR Etch',
+        metaB: 'Mode B · 4-Layer Extruded 3D Shadowbox Diorama + DTCG SP 24K Gold Relief',
+        awaken: '✦ 2D→3D Awaken', flip: 'Flip 360°', explode: 'Exploded Stack', case: 'Cycle Case', foil: 'Cycle Craft',
+        gif: 'Export 3D GIF', html: 'Export HTML', busy: 'Exporting...'
+      }
+    };
+
+    const nav = (navigator.language || '').toLowerCase();
+    let lang = localStorage.getItem('bananatcg_lang_v1') || (nav.startsWith('zh') ? 'zh' : nav.startsWith('ja') ? 'ja' : 'en');
+
+    function applyLang(l) {
+      lang = I18N[l] ? l : 'en';
+      try { localStorage.setItem('bananatcg_lang_v1', lang); } catch {}
+      const d = I18N[lang];
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+      document.getElementById('hdrTitle').textContent = d.title;
+      document.getElementById('hdrSub').textContent = d.sub;
+      document.getElementById('metaA').textContent = d.metaA;
+      document.getElementById('metaB').textContent = d.metaB;
+      document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = d[el.dataset.t] || el.textContent; });
+      document.querySelectorAll('#langBar button').forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
+    }
+    document.querySelectorAll('#langBar button').forEach((b) => { b.onclick = () => applyLang(b.dataset.lang); });
+    applyLang(lang);
+
+    const foils = ['paper-relief', 'paper-gold', 'sar-etch', 'dtcg-sp', 'opcg-manga', 'cosmos', 'gold', 'prism', 'pbr'];
+    const cases = ['none', 'onetouch', 'extended', 'ars', 'bgs-black', 'psa'];
+    const state = { cardA: { f: 1, s: 0 }, cardB: { f: 0, s: 0, exp: false } };
+    let viewerSrcCache = null;
+
+    window.cycleFoil = (id) => {
+      state[id].f = (state[id].f + 1) % foils.length;
+      document.getElementById(id).setParams({ foilMode: foils[state[id].f] });
+    };
+    window.cycleCase = (id) => {
+      state[id].s = (state[id].s + 1) % cases.length;
+      document.getElementById(id).setParams({ slab: cases[state[id].s] });
+    };
+    window.toggleExploded = (id) => {
+      state[id].exp = !state[id].exp;
+      document.getElementById(id).setParams({ debugMode: state[id].exp ? 'exploded' : 'final' });
+    };
+    window.exportCardGif = async (id, slug, btn) => {
+      const card = document.getElementById(id);
+      btn.disabled = true;
+      btn.textContent = I18N[lang].busy;
+      try {
+        const blob = await card.exportGif({ mode: 'showcase', width: 360, height: 480, fps: 20, frames: 36 });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${slug}-3d.gif`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = I18N[lang].gif;
+      }
+    };
+    window.exportCardHtml = async (id, title, btn) => {
+      const card = document.getElementById(id);
+      btn.disabled = true;
+      btn.textContent = I18N[lang].busy;
+      try {
+        if (!viewerSrcCache) viewerSrcCache = await (await fetch('../dist/viewer/banana-tcg.js')).text();
+        const snap = await card.exportSnapshotManifest(title);
+        const html = buildStandaloneCardHtml(snap, viewerSrcCache, { title, locale: lang });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+        a.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-bananatcg.html`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = I18N[lang].html;
+      }
+    };
+  </script>
+</body>
+</html>

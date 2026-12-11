@@ -1,0 +1,162 @@
+{
+  "cardTitle": "Chrono Astralis",
+  "mode": "diorama",
+  "plan": {
+    "cardTitle": "Chrono Astralis",
+    "aspectRatio": "2:3",
+    "foilMode": "sec-dual",
+    "fxType": "stars",
+    "lightColor": "#fff3d6",
+    "rimColor": "#a855f7",
+    "layers": [
+      {
+        "id": "L1_bg",
+        "role": "background",
+        "label": "Cosmic Clocktower Sky",
+        "z": -0.18,
+        "opaque": true,
+        "foilWeight": 0.92,
+        "metallic": 0.25,
+        "motion": {
+          "bobX": 0,
+          "bobY": 0,
+          "rotDeg": 0,
+          "alphaPulse": 0
+        },
+        "description": "ONLY the distant midnight-violet cosmic clocktower observatory sky, nebula, stars, and glowing background astrolabe arcs. Completely REMOVE the spectral mechanical dragon, energy rings, the chronomancer character, hourglass, AND ALL card borders, cost/power badges, name banner, and effect text boxes. Seamlessly inpaint continuous starry nebula and observatory architecture across all removed regions."
+      },
+      {
+        "id": "L2_mid",
+        "role": "midground",
+        "label": "Spectral Mechanical Dragon & Rings",
+        "z": -0.05,
+        "opaque": false,
+        "foilWeight": 0.9,
+        "metallic": 0.72,
+        "motion": {
+          "bobX": 0.002,
+          "bobY": 0.005,
+          "bobFreq": 0.78,
+          "rotDeg": 0.35,
+          "alphaPulse": 0.08
+        },
+        "description": "ONLY the midground translucent sapphire-and-gold spectral mechanical dragon and its coiled glowing energy rings behind the chronomancer. Completely REMOVE the distant sky background, the foreground chronomancer character/hourglass, and ALL card UI/text/borders so everything outside the dragon and rings is 100% transparent alpha."
+      },
+      {
+        "id": "L3_hero",
+        "role": "hero",
+        "label": "Chronomancer & Golden Hourglass",
+        "z": 0.055,
+        "opaque": false,
+        "foilWeight": 0.56,
+        "metallic": 0.95,
+        "motion": {
+          "bobX": 0.001,
+          "bobY": 0.004,
+          "bobFreq": 0.62,
+          "rotDeg": 0.25,
+          "alphaPulse": 0
+        },
+        "description": "ONLY the foreground lavender-haired anime chronomancer in obsidian-and-gold coat, crystal monocle, outstretched armored gauntlet, and glowing golden hourglass, cleanly isolated (reconstruct any coat/torso parts behind overlaid card text). Completely REMOVE the background sky, the mechanical dragon, and ALL card borders, badges, banners, and text so everything outside the hero is 100% transparent alpha."
+      },
+      {
+        "id": "L4_hud",
+        "role": "hud",
+        "label": "Card Frame, Badges & Banner HUD",
+        "z": 0.095,
+        "opaque": false,
+        "foilWeight": 0.8,
+        "metallic": 1,
+        "pinFlat": true,
+        "motion": {
+          "bobX": 0,
+          "bobY": 0,
+          "rotDeg": 0,
+          "alphaPulse": 0
+        },
+        "description": "ONLY the trading card UI overlays: the outer engraved metallic frame corners, top-left crystal cost badge 6, top-right power badge 8500, split violet/gold CHRONO ASTRALIS name banner, and bottom effect text box, preserved razor-sharp at exact pixel positions. Completely REMOVE the character, hourglass, dragon, rings, and sky behind the UI so every non-UI pixel is 100% transparent alpha."
+      }
+    ]
+  },
+  "layerPrompts": [
+    {
+      "id": "L1_bg",
+      "role": "background",
+      "label": "Cosmic Clocktower Sky",
+      "z": -0.18,
+      "opaque": true,
+      "foilWeight": 0.92,
+      "metallic": 0.25,
+      "motion": {
+        "bobX": 0,
+        "bobY": 0,
+        "rotDeg": 0,
+        "alphaPulse": 0
+      },
+      "description": "ONLY the distant midnight-violet cosmic clocktower observatory sky, nebula, stars, and glowing background astrolabe arcs. Completely REMOVE the spectral mechanical dragon, energy rings, the chronomancer character, hourglass, AND ALL card borders, cost/power badges, name banner, and effect text boxes. Seamlessly inpaint continuous starry nebula and observatory architecture across all removed regions.",
+      "index": 1,
+      "file": "L1_bg.png",
+      "prompt": "Using the attached reference TCG card (Chrono Astralis), extract Layer 1 (Cosmic Clocktower Sky) for a pixel-registered 3D parallax trading card diorama (aspect ratio 2:3 portrait).\n\nSTRICT PIXEL-LOCK INVARIANTS:\n- Preserve the EXACT original framing, camera perspective, scale, brushwork, color palette, lighting, and exact pixel coordinates of the reference card.\n- Do NOT crop, zoom, pan, rotate, re-pose, add borders, or shift any element by even a few pixels.\n- Output a full-bleed opaque PNG filling 100% of the canvas edge-to-edge with no transparent holes, no borders, and no margins.\n\nLAYER EXTRACTION & INPAINTING INSTRUCTIONS:\nONLY the distant midnight-violet cosmic clocktower observatory sky, nebula, stars, and glowing background astrolabe arcs. Completely REMOVE the spectral mechanical dragon, energy rings, the chronomancer character, hourglass, AND ALL card borders, cost/power badges, name banner, and effect text boxes. Seamlessly inpaint continuous starry nebula and observatory architecture across all removed regions."
+    },
+    {
+      "id": "L2_mid",
+      "role": "midground",
+      "label": "Spectral Mechanical Dragon & Rings",
+      "z": -0.05,
+      "opaque": false,
+      "foilWeight": 0.9,
+      "metallic": 0.72,
+      "motion": {
+        "bobX": 0.002,
+        "bobY": 0.005,
+        "bobFreq": 0.78,
+        "rotDeg": 0.35,
+        "alphaPulse": 0.08
+      },
+      "description": "ONLY the midground translucent sapphire-and-gold spectral mechanical dragon and its coiled glowing energy rings behind the chronomancer. Completely REMOVE the distant sky background, the foreground chronomancer character/hourglass, and ALL card UI/text/borders so everything outside the dragon and rings is 100% transparent alpha.",
+      "index": 2,
+      "file": "L2_mid.png",
+      "prompt": "Using the attached reference TCG card (Chrono Astralis), extract Layer 2 (Spectral Mechanical Dragon & Rings) for a pixel-registered 3D parallax trading card diorama (aspect ratio 2:3 portrait).\n\nSTRICT PIXEL-LOCK INVARIANTS:\n- Preserve the EXACT original framing, camera perspective, scale, brushwork, color palette, lighting, and exact pixel coordinates of the reference card.\n- Do NOT crop, zoom, pan, rotate, re-pose, add borders, or shift any element by even a few pixels.\n- Output a PNG with a 100% true transparent alpha background (native 4-channel RGBA PNG: NO solid color fill, NO white background, NO black background, NO green screen, NO checkerboard pattern).\n\nLAYER EXTRACTION & INPAINTING INSTRUCTIONS:\nONLY the midground translucent sapphire-and-gold spectral mechanical dragon and its coiled glowing energy rings behind the chronomancer. Completely REMOVE the distant sky background, the foreground chronomancer character/hourglass, and ALL card UI/text/borders so everything outside the dragon and rings is 100% transparent alpha."
+    },
+    {
+      "id": "L3_hero",
+      "role": "hero",
+      "label": "Chronomancer & Golden Hourglass",
+      "z": 0.055,
+      "opaque": false,
+      "foilWeight": 0.56,
+      "metallic": 0.95,
+      "motion": {
+        "bobX": 0.001,
+        "bobY": 0.004,
+        "bobFreq": 0.62,
+        "rotDeg": 0.25,
+        "alphaPulse": 0
+      },
+      "description": "ONLY the foreground lavender-haired anime chronomancer in obsidian-and-gold coat, crystal monocle, outstretched armored gauntlet, and glowing golden hourglass, cleanly isolated (reconstruct any coat/torso parts behind overlaid card text). Completely REMOVE the background sky, the mechanical dragon, and ALL card borders, badges, banners, and text so everything outside the hero is 100% transparent alpha.",
+      "index": 3,
+      "file": "L3_hero.png",
+      "prompt": "Using the attached reference TCG card (Chrono Astralis), extract Layer 3 (Chronomancer & Golden Hourglass) for a pixel-registered 3D parallax trading card diorama (aspect ratio 2:3 portrait).\n\nSTRICT PIXEL-LOCK INVARIANTS:\n- Preserve the EXACT original framing, camera perspective, scale, brushwork, color palette, lighting, and exact pixel coordinates of the reference card.\n- Do NOT crop, zoom, pan, rotate, re-pose, add borders, or shift any element by even a few pixels.\n- Output a PNG with a 100% true transparent alpha background (native 4-channel RGBA PNG: NO solid color fill, NO white background, NO black background, NO green screen, NO checkerboard pattern).\n\nLAYER EXTRACTION & INPAINTING INSTRUCTIONS:\nONLY the foreground lavender-haired anime chronomancer in obsidian-and-gold coat, crystal monocle, outstretched armored gauntlet, and glowing golden hourglass, cleanly isolated (reconstruct any coat/torso parts behind overlaid card text). Completely REMOVE the background sky, the mechanical dragon, and ALL card borders, badges, banners, and text so everything outside the hero is 100% transparent alpha."
+    },
+    {
+      "id": "L4_hud",
+      "role": "hud",
+      "label": "Card Frame, Badges & Banner HUD",
+      "z": 0.095,
+      "opaque": false,
+      "foilWeight": 0.8,
+      "metallic": 1,
+      "pinFlat": true,
+      "motion": {
+        "bobX": 0,
+        "bobY": 0,
+        "rotDeg": 0,
+        "alphaPulse": 0
+      },
+      "description": "ONLY the trading card UI overlays: the outer engraved metallic frame corners, top-left crystal cost badge 6, top-right power badge 8500, split violet/gold CHRONO ASTRALIS name banner, and bottom effect text box, preserved razor-sharp at exact pixel positions. Completely REMOVE the character, hourglass, dragon, rings, and sky behind the UI so every non-UI pixel is 100% transparent alpha.",
+      "index": 4,
+      "file": "L4_hud.png",
+      "prompt": "Using the attached reference TCG card (Chrono Astralis), extract Layer 4 (Card Frame, Badges & Banner HUD) for a pixel-registered 3D parallax trading card diorama (aspect ratio 2:3 portrait).\n\nSTRICT PIXEL-LOCK INVARIANTS:\n- Preserve the EXACT original framing, camera perspective, scale, brushwork, color palette, lighting, and exact pixel coordinates of the reference card.\n- Do NOT crop, zoom, pan, rotate, re-pose, add borders, or shift any element by even a few pixels.\n- Output a PNG with a 100% true transparent alpha background (native 4-channel RGBA PNG: NO solid color fill, NO white background, NO black background, NO green screen, NO checkerboard pattern).\n\nLAYER EXTRACTION & INPAINTING INSTRUCTIONS:\nONLY the trading card UI overlays: the outer engraved metallic frame corners, top-left crystal cost badge 6, top-right power badge 8500, split violet/gold CHRONO ASTRALIS name banner, and bottom effect text box, preserved razor-sharp at exact pixel positions. Completely REMOVE the character, hourglass, dragon, rings, and sky behind the UI so every non-UI pixel is 100% transparent alpha."
+    }
+  ]
+}

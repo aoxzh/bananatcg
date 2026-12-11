@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="slabBg" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#111936"/>
+      <stop offset="55%" stop-color="#1d2450"/>
+      <stop offset="100%" stop-color="#0b1024"/>
+    </linearGradient>
+    <linearGradient id="prismBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6ee7ff"/>
+      <stop offset="35%" stop-color="#a78bfa"/>
+      <stop offset="70%" stop-color="#f472b6"/>
+      <stop offset="100%" stop-color="#fde047"/>
+    </linearGradient>
+    <linearGradient id="bananaGold" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="48%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
+      <stop offset="45%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#6ee7ff" stop-opacity="0.22"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 10% empty safe margin baked in -->
+  <g transform="translate(26, 20)">
+    <!-- Back parallax depth card shadow -->
+    <rect x="26" y="14" width="152" height="196" rx="18" fill="#090d1e" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="2" transform="rotate(6 102 112)"/>
+
+    <!-- Main 3D holographic TCG slab -->
+    <rect x="18" y="10" width="152" height="196" rx="18" fill="url(#slabBg)" stroke="url(#prismBorder)" stroke-width="5"/>
+    <rect x="29" y="21" width="130" height="174" rx="11" fill="none" stroke="url(#prismBorder)" stroke-opacity="0.4" stroke-width="1.5"/>
+
+    <!-- Diagonal holographic foil sheen -->
+    <path d="M24 98 L164 24 L164 62 L24 136 Z" fill="url(#sheen)"/>
+
+    <!-- Stylized crystalline banana-prism crest popping out -->
+    <path d="M126 56 C138 88, 128 134, 92 156 C74 167, 56 168, 48 160 C68 156, 86 144, 98 122 C110 100, 114 76, 112 52 C116 49, 122 50, 126 56 Z"
+          fill="url(#bananaGold)" stroke="#fff7cc" stroke-width="3" stroke-linejoin="round"/>
+    <!-- 3D sparkle star -->
+    <path d="M138 50 L143 63 L156 68 L143 73 L138 86 L133 73 L120 68 L133 63 Z" fill="#e0f2fe"/>
+    <circle cx="64" cy="64" r="4.5" fill="#7dd3fc"/>
+    <circle cx="136" cy="146" r="3.5" fill="#f9a8d4"/>
+
+    <!-- TCG bottom foil bar -->
+    <rect x="42" y="172" width="104" height="10" rx="5" fill="url(#prismBorder)" fill-opacity="0.85"/>
+  </g>
+</svg>

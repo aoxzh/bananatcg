@@ -1,0 +1,29 @@
+# Dependencies & build artifacts
+node_modules/
+dist/
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+
+# Local copyrighted / private TCG samples & generated task outputs
+local-samples/
+tasks/
+output/
+tmp/
+.cache/
+
+# Local test archives & exports
+*.tcg3d.zip
+*.local.*
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

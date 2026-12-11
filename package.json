@@ -1,0 +1,64 @@
+{
+  "name": "bananatcg",
+  "version": "1.0.0",
+  "description": "Turn any flat TCG card into an interactive 3D tactile paper-relief shadowbox — Lossless Gemini Nano Banana 3 layering, zero-dep WebGL 1.0, Antigravity Plugin (Skill + 3D MCP App), BYOK Web Studio & CLI, offline HTML & 3D GIF export.",
+  "type": "module",
+  "license": "MIT",
+  "author": "aoxzh (https://x.com/aoxzh)",
+  "homepage": "https://github.com/aoxzh/bananatcg#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aoxzh/bananatcg.git"
+  },
+  "bin": {
+    "bananatcg": "./dist/cli/bananatcg.mjs"
+  },
+  "exports": {
+    "./viewer": "./dist/viewer/banana-tcg.js",
+    "./core": "./dist/core/index.mjs"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/build.mjs",
+    "studio": "node dist/server/index.mjs",
+    "mcp": "node dist/mcp-server/server.mjs",
+    "cli": "node dist/cli/bananatcg.mjs",
+    "check:privacy": "node scripts/check-privacy.mjs",
+    "test": "npm run build && node --test dist/tests/core.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "tcg",
+    "trading-card",
+    "3d-card",
+    "paper-relief",
+    "shadowbox",
+    "parallax",
+    "webgl",
+    "web-component",
+    "typescript",
+    "gemini",
+    "nano-banana-3",
+    "antigravity",
+    "antigravity-plugin",
+    "mcp-app",
+    "gif-export",
+    "offline-html"
+  ],
+  "dependencies": {
+    "@google/genai": "^1.30.0",
+    "@modelcontextprotocol/ext-apps": "^1.0.0",
+    "@modelcontextprotocol/sdk": "^1.24.0",
+    "fflate": "^0.8.2",
+    "gifenc": "^1.0.3",
+    "sharp": "^0.34.2",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "esbuild": "^0.25.5",
+    "typescript": "^5.8.3"
+  }
+}

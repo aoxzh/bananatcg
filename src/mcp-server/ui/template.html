@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BananaTCG 3D Viewer</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    background: var(--color-background-primary, #090d1a);
+    color: var(--color-text-primary, #eef2ff);
+    font-family: var(--font-sans, system-ui, -apple-system, Segoe UI, Roboto, sans-serif);
+    font-size: 12.5px;
+  }
+  .wrap { display: flex; flex-direction: column; gap: 10px; padding: 12px; max-width: 540px; margin: 0 auto; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+  .badge { font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 999px; background: rgba(250, 204, 21, 0.16); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.35); }
+  .top-right { display: flex; align-items: center; gap: 6px; }
+  .langs { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--color-background-secondary, #131c31); border: 1px solid var(--color-border-primary, rgba(148, 163, 184, 0.25)); }
+  .langs button { border: none; background: transparent; color: var(--color-text-secondary, #94a3b8); padding: 3px 7px; font-size: 10.5px; border-radius: 999px; }
+  .langs button.active { background: rgba(250, 204, 21, 0.2); color: #facc15; }
+  .stage-box {
+    display: flex; justify-content: center; padding: 14px 6px 16px; border-radius: 14px;
+    background:
+      radial-gradient(circle at 25% 20%, rgba(99, 102, 241, 0.2), transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(250, 204, 21, 0.12), transparent 50%),
+      var(--color-background-secondary, #0f172a);
+    border: 1px solid var(--color-border-primary, rgba(148, 163, 184, 0.2));
+  }
+  banana-tcg { width: min(310px, 82vw); }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  button, select {
+    border: 1px solid var(--color-border-primary, rgba(148, 163, 184, 0.28));
+    background: var(--color-background-secondary, #131c31);
+    color: var(--color-text-primary, #eef2ff);
+    border-radius: 8px; padding: 6px 9px; font-size: 12px; cursor: pointer;
+  }
+  button:hover:not(:disabled), select:hover { border-color: rgba(250, 204, 21, 0.65); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; color: var(--color-text-secondary, #94a3b8); }
+  .drop {
+    border: 1px dashed var(--color-border-primary, rgba(148, 163, 184, 0.35));
+    border-radius: 10px; padding: 7px 10px; text-align: center;
+    color: var(--color-text-secondary, #94a3b8); cursor: pointer; font-size: 11.5px;
+  }
+  .drop.over { border-color: #facc15; color: #fef08a; }
+  .status { font-size: 11px; color: var(--color-text-secondary, #94a3b8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand"><span>BananaTCG 3D</span><span id="modeBadge" class="badge">READY</span></div>
+      <div class="top-right">
+        <div class="langs" id="langSwitch">
+          <button type="button" data-lang="zh">中文</button>
+          <button type="button" data-lang="ja">日本語</button>
+          <button type="button" data-lang="en">EN</button>
+        </div>
+        <select id="cardSelect" aria-label="Select Card"></select>
+      </div>
+    </div>
+
+    <div class="stage-box">
+      <banana-tcg id="card" foil-mode="paper-relief" paper-thick="1.10" paper-grain="1.0" relief="1.0" etch="0.45" depth="0.068" normal-scale="1.0" shadow="1.05" slab="none" back-style="dtcg-main" fx="none" spin-mode="float" gyro></banana-tcg>
+    </div>
+
+    <div class="actions">
+      <button id="btnAwaken" data-i18n="btnAwaken">✦ 2D→3D Awaken</button>
+      <button id="btnFlip" data-i18n="btnFlip">Flip 360° (Back)</button>
+      <button id="btnFloat" data-i18n="btnFloat">Idle Float</button>
+      <button id="btnSpin" data-i18n="btnSpin">Turntable</button>
+      <button id="btnGif" data-i18n="btnGif">Export 3D GIF</button>
+      <button id="btnExport" data-i18n="btnExportHtml">Export Browser HTML (.html)</button>
+      <button id="btnReset" data-i18n="btnReset">Reset</button>
+    </div>
+
+    <div class="grid">
+      <div class="field">
+        <label for="foilSelect" data-i18n="lblFoilMode">Foil &amp; Relief Craft</label>
+        <select id="foilSelect">
+          <option value="paper-relief" data-i18n="foilPaperRelief">Pure 350gsm Paper-Cut Shadowbox Relief (Lossless Art · Default)</option>
+          <option value="paper-gold" data-i18n="foilPaperGold">Paper-Cut Shadowbox + Delicate 24K Gold Accent</option>
+          <option value="sar-etch" data-i18n="foilSarEtch">PTCG SAR / SIR — Fingerprint Contour Etch</option>
+          <option value="dtcg-sp" data-i18n="foilDtcgSp">DTCG Alt-Art / SP — 24K Gold &amp; Diagonal Etch</option>
+          <option value="opcg-manga" data-i18n="foilOpcgManga">OPCG Manga Rare / SP — Ink-Preserve Radial Etch</option>
+          <option value="cosmos" data-i18n="foilCosmos">Classic Cosmos Starlight &amp; Holo Swirl</option>
+          <option value="gold" data-i18n="foilGold">UR Etched Liquid Gold Secret Rare</option>
+          <option value="prism" data-i18n="foilPrism">Prism Rainbow Diffraction</option>
+          <option value="pbr" data-i18n="foilPbr">Pure Physical PBR Studio (No Holo)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="slabSelect" data-i18n="lblSlab">Collector Display Case</label>
+        <select id="slabSelect">
+          <option value="none" data-i18n="slabNone">Pure Raw Card (Default)</option>
+          <option value="onetouch" data-i18n="slabOnetouch">Magnetic One-Touch</option>
+          <option value="extended" data-i18n="slabExtended">Extended-Art Frame</option>
+          <option value="ars" data-i18n="slabArs">ARS Museum Slab</option>
+          <option value="bgs-black" data-i18n="slabBgs">BGS Black Label Style</option>
+          <option value="psa" data-i18n="slabPsa">PSA Archival Slab</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="backSelect" data-i18n="lblBackStyle">Fallback Card Back</label>
+        <select id="backSelect">
+          <option value="dtcg-main" data-i18n="backDtcgMain">DTCG · Digital Blue Matrix</option>
+          <option value="dtcg-egg" data-i18n="backDtcgEgg">DTCG · Pearl Digi-Egg</option>
+          <option value="ptcg-jp" data-i18n="backPtcgJp">PTCG JP · Indigo Bubbles</option>
+          <option value="ptcg-en" data-i18n="backPtcgEn">PTCG EN · Royal Vortex</option>
+          <option value="opcg-nautical" data-i18n="backOpcgNautical">OPCG · Nautical Helm</option>
+          <option value="ygo-vortex" data-i18n="backYgoVortex">OCG · Bronze Vortex</option>
+          <option value="mtg-pentagon" data-i18n="backMtgPentagon">MTG · 5-Orb Parchment</option>
+          <option value="banana-prism" data-i18n="backBananaPrism">BananaTCG · Prism Crest</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fxSelect" data-i18n="lblFx">3D Particles</label>
+        <select id="fxSelect">
+          <option value="none" data-i18n="fxNone">None</option>
+          <option value="stars" data-i18n="fxStars">Starlight</option>
+          <option value="feathers" data-i18n="fxFeathers">Feathers</option>
+          <option value="embers" data-i18n="fxEmbers">Embers</option>
+          <option value="sparks" data-i18n="fxSparks">Arc Sparks</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="debugSelect">X-Ray</label>
+        <select id="debugSelect">
+          <option value="final" data-i18n="xrayFinal">3D Holo</option>
+          <option value="albedo" data-i18n="xrayAlbedo">2D Flat</option>
+          <option value="clay" data-i18n="xrayClay">Clay Sculpt</option>
+          <option value="depth" data-i18n="xrayDepth">Depth</option>
+          <option value="normal" data-i18n="xrayNormal">Normal + Relief</option>
+          <option value="mask" data-i18n="xrayMask">Foil Mask</option>
+          <option value="sheet2x2" data-i18n="xraySheet">2×2 Sheet</option>
+          <option value="exploded" data-i18n="xrayExploded">Exploded Stack</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="reliefRange" data-i18n="lblPaperThick">Cut-Paper White Edge</label>
+        <input id="reliefRange" type="range" min="0" max="2.0" step="0.05" value="1.10" />
+      </div>
+      <div class="field">
+        <label for="depthRange" data-i18n="lblDepth">3D Parallax Depth</label>
+        <input id="depthRange" type="range" min="0" max="0.16" step="0.004" value="0.096" />
+      </div>
+      <div class="field">
+        <label for="etchRange" data-i18n="lblEtch">Fingerprint Etch</label>
+        <input id="etchRange" type="range" min="0" max="1.6" step="0.05" value="0.92" />
+      </div>
+    </div>
+
+    <div class="grid">
+      <div id="dropZone" class="drop"><span data-i18n="mcpDropFront">Drop Front TCG PNG</span><input id="fileInput" type="file" accept="image/*" hidden /></div>
+      <label class="drop" for="backFileInput"><span data-i18n="mcpUploadBack">Upload Custom Back PNG</span><input id="backFileInput" type="file" accept="image/*" hidden /></label>
+    </div>
+
+    <div id="status" class="status" data-i18n="mcpInit">Initializing BananaTCG 3D...</div>
+  </div>
+<script type="module">/*__BANANATCG_MCP_BUNDLE__*/</script>
+</body>
+</html>

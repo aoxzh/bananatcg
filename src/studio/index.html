@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BananaTCG — 3D Holographic TCG Card Studio</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="stylesheet" href="/studio.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <img src="/logo.svg" alt="BananaTCG" class="brand-logo" />
+      <div>
+        <h1>BananaTCG <span class="tag" data-i18n="appTag">TCG 3D STUDIO</span></h1>
+        <p class="subtitle" data-i18n="appSubtitle">PTCG SAR · DTCG SP/SEC · OPCG Manga Rare — Nano Banana 3 Native Layers, Sculpted 3D Relief &amp; Collector Cases</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" data-lang="zh">中文</button>
+        <button type="button" class="lang-btn" data-lang="ja">日本語</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+      </div>
+      <button id="btnApiSettings" class="btn btn-accent" data-i18n="btnApiSettings">API Key (BYOK)</button>
+      <label class="btn" for="zipInput" data-i18n="btnImportZip">Import .tcg3d.zip</label>
+      <input id="zipInput" type="file" accept=".zip" hidden />
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Panel: Front & Back Upload, Nano Banana 3 Native Controls & Vault -->
+    <aside class="panel panel-left">
+      <section class="section">
+        <div class="section-title" data-i18n="secUpload">1. Front &amp; Back Card Images</div>
+        <div id="dropZone" class="drop-zone">
+          <div class="drop-icon">✦</div>
+          <div class="drop-title" data-i18n="dropFrontTitle">Front Card: Drop, click, or paste (Ctrl+V)</div>
+          <div class="drop-sub" data-i18n="dropFrontSub">Any PTCG / DTCG / OPCG / OCG PNG (instant zero-API 3D emboss) or raw 2×2 G-Buffer</div>
+          <input id="fileInput" type="file" accept="image/*" hidden />
+        </div>
+
+        <div id="backDropZone" class="drop-zone drop-zone-compact">
+          <div class="back-upload-row">
+            <img id="backThumb" class="back-thumb" hidden alt="Back preview" />
+            <div class="back-upload-text">
+              <div class="drop-title-sm" id="backUploadTitle" data-i18n="dropBackTitle">Card Back Image (Upload Your Real TCG Back)</div>
+              <div class="drop-sub" data-i18n="dropBackSub">Drop your own PTCG / DTCG / OPCG card back scan, or choose a built-in homage style →</div>
+            </div>
+            <button type="button" id="btnClearBack" class="icon-btn" data-i18n-title="dropBackClearTitle" title="Clear custom back" hidden>✕</button>
+          </div>
+          <input id="backFileInput" type="file" accept="image/*" hidden />
+        </div>
+
+        <div class="ai-box" id="aiUpgradeBox">
+          <div class="field-row">
+            <label for="cardTitleInput" data-i18n="lblCardTitle">Card Title</label>
+            <input id="cardTitleInput" type="text" data-i18n-placeholder="phCardTitle" placeholder="e.g. Seraphim Knight (SP-001)" />
+          </div>
+          <div class="field-row">
+            <label for="genModeSelect" data-i18n="lblGenMode">Nano Banana 3 Pipeline</label>
+            <select id="genModeSelect">
+              <option value="paper-relief" data-i18n="optModePaperRelief">Mode 1 · Lossless Paper-Cut Shadowbox Relief (2 Calls · Recommended)</option>
+              <option value="gbuffer" data-i18n="optModeGbuffer">Mode A · Dense 3D Perception 2×2 G-Buffer (1 Call)</option>
+              <option value="diorama" data-i18n="optModeDiorama">Mode B · Native Multi-Layer 3D Pop-Out Diorama (RGBA)</option>
+            </select>
+          </div>
+          <div class="nb3-options">
+            <label class="checkbox-row">
+              <input id="chkUpscale" type="checkbox" />
+              <span data-i18n="optUpscale">Nano Banana 3 Native 2K Remaster Upscale (UPSCALE)</span>
+            </label>
+            <label class="checkbox-row">
+              <input id="chkExtendedArt" type="checkbox" />
+              <span data-i18n="optExtendedArt">Paint Real Extended-Art Acrylic Border (AI Outpaint)</span>
+            </label>
+            <label class="checkbox-row">
+              <input id="chkNativeLayers" type="checkbox" checked />
+              <span data-i18n="optNativeLayers">Prefer 1-Call Native LAYER_DECOMPOSITION</span>
+            </label>
+          </div>
+          <button id="btnGenerateAI" class="btn btn-primary full-width" disabled data-i18n="btnGenerateAI">
+            Generate True 3D with Nano Banana 3
+          </button>
+          <div id="progressWrap" class="progress-wrap" hidden>
+            <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+            <div id="progressText" class="progress-text" data-i18n="progressStart">Starting...</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title" data-i18n="secVault">Card Vault</div>
+        <div id="cardLibrary" class="card-library">
+          <div class="empty-note" data-i18n="vaultLoading">Loading cards...</div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Center Stage -->
+    <section class="stage-column">
+      <div class="stage-meta">
+        <span id="activeTitle" class="active-title" data-i18n="stageSelectPrompt">Select or drop a TCG card</span>
+        <span id="activeModePill" class="mode-pill">READY</span>
+      </div>
+
+      <div class="stage-canvas-wrap">
+        <banana-tcg
+          id="card"
+          foil-mode="paper-relief"
+          paper-thick="1.10"
+          paper-grain="1.0"
+          relief="1.0"
+          etch="0.45"
+          depth="0.068"
+          normal-scale="1.0"
+          shadow="1.05"
+          slab="none"
+          back-style="dtcg-main"
+          fx="none"
+          spin-mode="float"
+          gyro
+        ></banana-tcg>
+      </div>
+
+      <div class="stage-toolbar">
+        <button id="btnAwaken" class="btn btn-accent" data-i18n="btnAwaken">✦ 2D→3D Awaken</button>
+        <button id="btnFlip" class="btn" data-i18n="btnFlip">Flip 360° (Back)</button>
+        <button id="btnFloat" class="btn active" data-i18n="btnFloat">Idle Float</button>
+        <button id="btnSpin" class="btn" data-i18n="btnSpin">Turntable</button>
+        <button id="btnQuickGif" class="btn" data-i18n="btnGif">Export 3D GIF</button>
+        <button id="btnRecord" class="btn" data-i18n="btnRecord">Record WebM</button>
+        <button id="btnReset" class="btn" data-i18n="btnReset">Reset</button>
+      </div>
+
+      <div class="xray-bar" id="xrayBar">
+        <button class="pill active" data-debug="final" data-i18n="xrayFinal">3D Holo</button>
+        <button class="pill" data-debug="albedo" data-i18n="xrayAlbedo">2D Flat</button>
+        <button class="pill" data-debug="clay" data-i18n="xrayClay">Clay Sculpt</button>
+        <button class="pill" data-debug="depth" data-i18n="xrayDepth">Depth</button>
+        <button class="pill" data-debug="normal" data-i18n="xrayNormal">Normal + Relief</button>
+        <button class="pill" data-debug="mask" data-i18n="xrayMask">Foil Mask</button>
+        <button class="pill" data-debug="sheet2x2" data-i18n="xraySheet">2×2 Sheet</button>
+        <button class="pill" data-debug="exploded" data-i18n="xrayExploded">Exploded Stack</button>
+      </div>
+
+      <div id="statusBar" class="status-bar" data-i18n="statusDefault">Drag to orbit 360° · Double-click to reset · Sculpted per-element relief active</div>
+    </section>
+
+    <!-- Right Panel: Authentic TCG Foil Craft, Collector Case, Backs, Relief & Export -->
+    <aside class="panel panel-right">
+      <section class="section">
+        <div class="section-title" data-i18n="secCraft">TCG Craft &amp; Collector Case</div>
+        <div class="field-row">
+          <label for="foilModeSelect" data-i18n="lblFoilMode">Foil &amp; Relief Craft</label>
+          <select id="foilModeSelect">
+            <option value="paper-relief" data-i18n="foilPaperRelief">Pure 350gsm Paper-Cut Shadowbox Relief (Lossless Art · Default)</option>
+            <option value="paper-gold" data-i18n="foilPaperGold">Paper-Cut Shadowbox + Delicate 24K Gold Accent</option>
+            <option value="sar-etch" data-i18n="foilSarEtch">PTCG SAR / SIR — Fingerprint Contour Etch</option>
+            <option value="dtcg-sp" data-i18n="foilDtcgSp">DTCG Alt-Art / SP — 24K Gold &amp; Diagonal Etch</option>
+            <option value="opcg-manga" data-i18n="foilOpcgManga">OPCG Manga Rare / SP — Ink-Preserve Radial Etch</option>
+            <option value="cosmos" data-i18n="foilCosmos">Classic Cosmos Starlight &amp; Holo Swirl</option>
+            <option value="gold" data-i18n="foilGold">UR Etched Liquid Gold Secret Rare</option>
+            <option value="prism" data-i18n="foilPrism">Prism Rainbow Diffraction</option>
+            <option value="pbr" data-i18n="foilPbr">Pure Physical PBR Studio (No Holo)</option>
+          </select>
+        </div>
+
+        <div class="field-row">
+          <label for="slabSelect" data-i18n="lblSlab">Collector Display Case</label>
+          <select id="slabSelect">
+            <option value="none" data-i18n="slabNone">Pure Raw Card (Unobstructed Art · Default)</option>
+            <option value="onetouch" data-i18n="slabOnetouch">Magnetic One-Touch Acrylic (No Label)</option>
+            <option value="extended" data-i18n="slabExtended">Extended-Art Acrylic Frame (Real AI Outpaint)</option>
+            <option value="ars" data-i18n="slabArs">Japanese ARS Museum Slab (Bottom Metal Plate)</option>
+            <option value="bgs-black" data-i18n="slabBgs">BGS Black Label Style (Obsidian &amp; Gold)</option>
+            <option value="psa" data-i18n="slabPsa">PSA Classic Slim Archival Slab</option>
+          </select>
+        </div>
+
+        <div class="grid-2" id="slabLabelFields" hidden>
+          <div class="field-row">
+            <label for="slabGradeInput" data-i18n="lblGrade">Grade</label>
+            <input id="slabGradeInput" type="text" value="10" />
+          </div>
+          <div class="field-row">
+            <label for="slabSetInput" data-i18n="lblArchiveLabel">Archive Label</label>
+            <input id="slabSetInput" type="text" value="COLLECTOR ARCHIVE" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field-row">
+            <label for="backStyleSelect" data-i18n="lblBackStyle">Fallback Card Back</label>
+            <select id="backStyleSelect">
+              <option value="dtcg-main" data-i18n="backDtcgMain">DTCG · Digital Blue Matrix</option>
+              <option value="dtcg-egg" data-i18n="backDtcgEgg">DTCG · Pearl Digi-Egg</option>
+              <option value="ptcg-jp" data-i18n="backPtcgJp">PTCG JP · Indigo Bubbles</option>
+              <option value="ptcg-en" data-i18n="backPtcgEn">PTCG EN · Royal Vortex</option>
+              <option value="opcg-nautical" data-i18n="backOpcgNautical">OPCG · Nautical Helm</option>
+              <option value="ygo-vortex" data-i18n="backYgoVortex">OCG · Bronze Vortex</option>
+              <option value="mtg-pentagon" data-i18n="backMtgPentagon">MTG · 5-Orb Parchment</option>
+              <option value="banana-prism" data-i18n="backBananaPrism">BananaTCG · Prism Crest</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label for="fxSelect" data-i18n="lblFx">3D Particles</label>
+            <select id="fxSelect">
+              <option value="none" data-i18n="fxNone">None</option>
+              <option value="stars" data-i18n="fxStars">Starlight</option>
+              <option value="feathers" data-i18n="fxFeathers">Feathers</option>
+              <option value="embers" data-i18n="fxEmbers">Embers</option>
+              <option value="sparks" data-i18n="fxSparks">Arc Sparks</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title" data-i18n="secRelight">Paper Relief &amp; Lighting Rig</div>
+        <div class="slider-row">
+          <label><span data-i18n="lblPaperThick">Cut-Paper White Edge</span> <span id="valPaperThick">1.10</span></label>
+          <input id="rngPaperThick" type="range" min="0" max="2.0" step="0.05" value="1.10" />
+        </div>
+        <div class="slider-row">
+          <label><span data-i18n="lblDepth">3D Parallax Depth</span> <span id="valDepth">0.084</span></label>
+          <input id="rngDepth" type="range" min="0" max="0.16" step="0.004" value="0.084" />
+        </div>
+        <div class="slider-row">
+          <label><span data-i18n="lblShadow">Relief Shadows</span> <span id="valShadow">1.05</span></label>
+          <input id="rngShadow" type="range" min="0" max="1.6" step="0.05" value="1.05" />
+        </div>
+        <div class="slider-row">
+          <label><span data-i18n="lblPaperGrain">Matte Paper Grain</span> <span id="valPaperGrain">1.00</span></label>
+          <input id="rngPaperGrain" type="range" min="0" max="2.0" step="0.05" value="1.00" />
+        </div>
+        <div class="slider-row">
+          <label><span data-i18n="lblRelief">Edge Bevel Catchlight</span> <span id="valRelief">1.00</span></label>
+          <input id="rngRelief" type="range" min="0" max="2.0" step="0.05" value="1.00" />
+        </div>
+        <div class="slider-row">
+          <label><span data-i18n="lblFoil">Foil Intensity</span> <span id="valFoil">0.55</span></label>
+          <input id="rngFoil" type="range" min="0" max="1.4" step="0.04" value="0.55" />
+        </div>
+        <div class="slider-row">
+          <label><span data-i18n="lblEtch">Fingerprint Etch</span> <span id="valEtch">0.45</span></label>
+          <input id="rngEtch" type="range" min="0" max="1.5" step="0.05" value="0.45" />
+        </div>
+        <div class="slider-row">
+          <label><span data-i18n="lblNormal">Normal Sculpt</span> <span id="valNormal">1.00</span></label>
+          <input id="rngNormal" type="range" min="0" max="2.2" step="0.05" value="1.00" />
+        </div>
+        <div class="slider-row">
+          <label><span data-i18n="lblMetallic">Metallic Specular</span> <span id="valMetallic">0.42</span></label>
+          <input id="rngMetallic" type="range" min="0" max="1.2" step="0.05" value="0.42" />
+        </div>
+        <div class="slider-row">
+          <label><span data-i18n="lblLight">Spotlight Power</span> <span id="valLight">1.15</span></label>
+          <input id="rngLight" type="range" min="0.4" max="2.0" step="0.05" value="1.15" />
+        </div>
+        <div class="grid-2">
+          <div class="field-row">
+            <label for="colLight" data-i18n="lblKeyLight">Key Light</label>
+            <input id="colLight" type="color" value="#fffcf5" />
+          </div>
+          <div class="field-row">
+            <label for="colRim" data-i18n="lblRimLight">Rim Light</label>
+            <input id="colRim" type="color" value="#f4efe6" />
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title" data-i18n="secExport">Export &amp; Share</div>
+        <div class="export-stack">
+          <button id="btnExportHtml" class="btn btn-primary full-width" data-i18n="btnExportHtml">Export Browser HTML (.html)</button>
+          <button id="btnExportGif" class="btn btn-accent full-width" data-i18n="btnExportGif">Export 3D Showcase GIF (.gif)</button>
+          <button id="btnExportGifFlip" class="btn full-width" data-i18n="btnExportGifFlip">Export 360° Flip GIF (.gif)</button>
+          <button id="btnExportZip" class="btn full-width" data-i18n="btnExportZip">Download .tcg3d.zip Archive</button>
+          <button id="btnCopyEmbed" class="btn full-width" data-i18n="btnCopyEmbed">Copy &lt;banana-tcg&gt; HTML Snippet</button>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- BYOK API Settings Modal -->
+  <dialog id="apiModal" class="modal">
+    <form method="dialog" class="modal-card">
+      <div class="modal-head">
+        <h2 data-i18n="modalTitle">Gemini Nano Banana 3 API Settings (BYOK)</h2>
+        <button type="button" id="btnCloseModal" class="icon-btn">✕</button>
+      </div>
+      <p class="modal-desc" data-i18n="modalDesc">
+        Bring your own API key to run Nano Banana 3 native layer decomposition, 2K upscaling, G-Buffer perception, and Extended-Art outpainting outside Antigravity.
+        Keys stay strictly in your browser and are never written into exported cards or logs.
+      </p>
+      <div class="field-row">
+        <label for="apiProvider" data-i18n="lblProvider">Provider</label>
+        <select id="apiProvider">
+          <option value="google" data-i18n="optProviderGoogle">Official Google Gemini API (aistudio.google.com)</option>
+          <option value="relay" data-i18n="optProviderRelay">OpenAI-Compatible Relay (OpenRouter / Custom)</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <label for="apiKeyInput" data-i18n="lblApiKey">API Key</label>
+        <input id="apiKeyInput" type="password" autocomplete="off" placeholder="AIza... or sk-..." />
+      </div>
+      <div class="field-row" id="relayUrlRow" hidden>
+        <label for="relayBaseUrl" data-i18n="lblRelayUrl">Relay Base URL</label>
+        <input id="relayBaseUrl" type="url" placeholder="https://openrouter.ai/api/v1" />
+      </div>
+      <div class="grid-2">
+        <div class="field-row">
+          <label for="imageModelInput" data-i18n="lblImageModel">Image Model (optional)</label>
+          <input id="imageModelInput" type="text" placeholder="gemini-nano-banana-3" />
+        </div>
+        <div class="field-row">
+          <label for="visionModelInput" data-i18n="lblVisionModel">Vision Planner Model</label>
+          <input id="visionModelInput" type="text" placeholder="gemini-2.5-flash" />
+        </div>
+      </div>
+      <label class="checkbox-row">
+        <input id="sessionOnlyKey" type="checkbox" checked />
+        <span data-i18n="chkSessionOnly">Session-only memory (do not persist API key in browser localStorage)</span>
+      </label>
+      <div class="modal-foot">
+        <button type="button" id="btnClearKey" class="btn" data-i18n="btnClearKey">Clear Key</button>
+        <button type="button" id="btnSaveApi" class="btn btn-primary" data-i18n="btnSaveApi">Save Settings</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="/studio.js"></script>
+</body>
+</html>

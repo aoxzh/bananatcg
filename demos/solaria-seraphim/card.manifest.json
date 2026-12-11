@@ -1,0 +1,65 @@
+{
+  "schema": "bananatcg/v1",
+  "mode": "gbuffer",
+  "title": "Solaria Seraphim",
+  "aspectRatio": 0.6639,
+  "quadrantSize": [
+    640,
+    964
+  ],
+  "sheet": "gbuffer_2x2.png",
+  "params": {
+    "depth": 0.068,
+    "normalScale": 1.0,
+    "relief": 0.9,
+    "paperGrain": 1.0,
+    "lightPower": 1.15,
+    "lightColor": "#fffcf5",
+    "rimColor": "#f4efe6",
+    "ambient": 0.58,
+    "metallic": 0.42,
+    "shadowStr": 0.72,
+    "foil": 0.55,
+    "foilMode": "paper-gold",
+    "fxType": "none",
+    "slab": "none",
+    "backStyle": "ptcg-jp",
+    "etch": 0.45
+  },
+  "calibration": {
+    "hiResGrafted": false,
+    "trimmed": {
+      "left": 0,
+      "right": 0,
+      "top": 0,
+      "bottom": 0
+    },
+    "gutters": {
+      "x": 0,
+      "y": 0
+    },
+    "shifts": {
+      "depth": {
+        "dx": 0,
+        "dy": 0,
+        "score": 0.7942
+      },
+      "normal": {
+        "dx": 0,
+        "dy": 0,
+        "score": 0.8036
+      },
+      "mask": {
+        "dx": 0,
+        "dy": 0,
+        "score": 0.4797
+      }
+    },
+    "normalPolarity": {
+      "flipX": false,
+      "flipY": false,
+      "corrX": 0.00396,
+      "corrY": 0.0035
+    }
+  }
+}

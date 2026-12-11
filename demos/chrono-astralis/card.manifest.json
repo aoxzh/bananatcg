@@ -1,0 +1,129 @@
+{
+  "schema": "bananatcg/v1",
+  "mode": "diorama",
+  "title": "Chrono Astralis",
+  "aspectRatio": 0.6667,
+  "size": [
+    540,
+    810
+  ],
+  "original": "original_clean.png",
+  "qaComposite": "qa_layers_composite.png",
+  "params": {
+    "depth": 1.05,
+    "dioramaDepth": 1.05,
+    "paperThick": 1.1,
+    "paperGrain": 1.0,
+    "normalScale": 1.0,
+    "relief": 1.0,
+    "lightPower": 1.15,
+    "lightColor": "#fffcf5",
+    "rimColor": "#f4efe6",
+    "ambient": 0.62,
+    "metallic": 0.4,
+    "shadowStr": 1.05,
+    "foil": 0.4,
+    "foilMode": "paper-relief",
+    "fxType": "none",
+    "slab": "none",
+    "backStyle": "opcg-nautical",
+    "etch": 0.35
+  },
+  "layers": [
+    {
+      "id": "L1_bg",
+      "role": "background",
+      "label": "Cosmic Clocktower Sky",
+      "file": "layers/L1_bg.png",
+      "z": -0.18,
+      "opaque": true,
+      "foilWeight": 0.92,
+      "metallic": 0.25,
+      "pinFlat": false,
+      "popout": false,
+      "motion": {
+        "bobX": 0,
+        "bobY": 0,
+        "rotDeg": 0,
+        "alphaPulse": 0
+      },
+      "qa": {
+        "transparentRatio": 0,
+        "hasGenuineTransparency": false,
+        "warning": null
+      }
+    },
+    {
+      "id": "L2_mid",
+      "role": "midground",
+      "label": "Spectral Mechanical Dragon & Rings",
+      "file": "layers/L2_mid.png",
+      "z": -0.05,
+      "opaque": false,
+      "foilWeight": 0.9,
+      "metallic": 0.72,
+      "pinFlat": false,
+      "popout": false,
+      "motion": {
+        "bobX": 0.002,
+        "bobY": 0.005,
+        "bobFreq": 0.78,
+        "rotDeg": 0.35,
+        "alphaPulse": 0.08
+      },
+      "qa": {
+        "transparentRatio": 0.7037,
+        "hasGenuineTransparency": true,
+        "warning": null
+      }
+    },
+    {
+      "id": "L3_hero",
+      "role": "hero",
+      "label": "Chronomancer & Golden Hourglass",
+      "file": "layers/L3_hero.png",
+      "z": 0.055,
+      "opaque": false,
+      "foilWeight": 0.56,
+      "metallic": 0.95,
+      "pinFlat": false,
+      "popout": false,
+      "motion": {
+        "bobX": 0.001,
+        "bobY": 0.004,
+        "bobFreq": 0.62,
+        "rotDeg": 0.25,
+        "alphaPulse": 0
+      },
+      "qa": {
+        "transparentRatio": 0.6487,
+        "hasGenuineTransparency": true,
+        "warning": null
+      }
+    },
+    {
+      "id": "L4_hud",
+      "role": "hud",
+      "label": "Card Frame, Badges & Banner HUD",
+      "file": "layers/L4_hud.png",
+      "z": 0.095,
+      "opaque": false,
+      "foilWeight": 0.8,
+      "metallic": 1,
+      "pinFlat": true,
+      "popout": false,
+      "motion": {
+        "bobX": 0,
+        "bobY": 0,
+        "rotDeg": 0,
+        "alphaPulse": 0
+      },
+      "qa": {
+        "transparentRatio": 0.7456,
+        "hasGenuineTransparency": true,
+        "warning": null
+      }
+    }
+  ],
+  "extendedArtImage": "extended_art.png"
+}
