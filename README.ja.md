@@ -15,10 +15,10 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?logo=typescript&logoColor=white)](./tsconfig.json)
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A520-22c55e?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![WebGL](https://img.shields.io/badge/Viewer-Zero--Dep_WebGL_1.0-38bdf8)](./src/viewer/banana-tcg.ts)
-[![Gemini](https://img.shields.io/badge/AI-Gemini_Nano_Banana_3-facc15?logo=googlegemini&logoColor=black)](https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/)
+[![Gemini](https://img.shields.io/badge/AI-Gemini_Nano_Banana_3-facc15?logo=googlegemini&logoColor=black)](https://aistudio.google.com/docs/models/gemini-nano-banana-3)
 [![i18n](https://img.shields.io/badge/UI-EN_%7C_%E4%B8%AD%E6%96%87_%7C_%E6%97%A5%E6%9C%AC%E8%AA%9E-f59e0b)](./src/i18n/translations.ts)
 [![Follow @aoxzh](https://img.shields.io/badge/X-Follow_%40aoxzh-000000?logo=x&logoColor=white)](https://x.com/aoxzh)
-[![License: MIT](https://img.shields.io/badge/License-MIT-a78bfa.svg)](./LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-a78bfa.svg)](./LICENSE)
 
 </div>
 
@@ -26,7 +26,9 @@
 
 ## 概要（TL;DR）
 
-> **BananaTCG** は、**ポケモンカード（PTCG）、デジモンカード（DTCG）、ワンピースカード（OPCG）、遊戯王（OCG）、マジック：ザ・ギャザリング（MTG）、ロルカナ、ヴァイスシュヴァルツ、オリジナル同人カード**などの平面 2D トレカ画像を、ブラウザ上で 360° 鑑賞できる **立体シャドーボックス（3D ペーパーレリーフ）** へと変換する、Strict TypeScript 製オープンソースエンジン兼 **Antigravity プラグイン** です。画像全体を AI で描き直すフィルターや深度マップ変形によるテキスト崩れを避けるため、**Google Gemini Nano Banana 3** を精密な 4 色カットマスク生成と奥行き背景の補完のみに活用し、**元のカードピクセルを 100% 無劣化のまま切り抜き**。350gsm マット紙の断面厚み・柔らかな層間シャドウ・カスタム実物カード裏面の自動余白トリミング＆360°反転・ワンクリックの **オフライン単一 `.html`** および **3D アニメーション `.gif`** 書き出しを実現します。
+> **BananaTCG** は、**ポケモンカード（PTCG）、デジモンカード（DTCG）、ワンピースカード（OPCG）、遊戯王（OCG）、マジック：ザ・ギャザリング（MTG）、ロルカナ、ヴァイスシュヴァルツ、オリジナル同人カード**などの平面 2D トレカ画像を、ブラウザ上で 360° 鑑賞できる **立体シャドーボックス（3D ペーパーレリーフ）** へと変換する、Strict TypeScript 製オープンソースエンジン兼 **Antigravity プラグイン** です。画像全体を AI で描き直すフィルターや深度マップ変形によるテキスト崩れを避けるため、**Google Gemini Nano Banana 3（`gemini-nano-banana-3`）**（`v1beta` `thinking_level: "high"`、ハードマスク精密背景補完、`2K`/`4K`/`8K` ダイレクト `upscale`、`svg_layering`）と **Gemini 4 Hydrogen（`gemini-4-hydrogen`）** ビジョン解析を組み合わせ、**元のカードピクセルを 100% 無劣化のまま切り抜き**。350gsm マット紙の断面厚み・柔らかな層間シャドウ・カスタム実物カード裏面の自動余白トリミング＆360°反転・ワンクリックの **オフライン単一 `.html`** および **3D アニメーション `.gif`** 書き出しを実現します。
+>
+> **最高品質のための推奨モデル**：輪郭切り抜き精度・ハードマスクによる背景無劣化補完・`2K`/`4K`/`8K` 高精細化を最大限に引き出すため、**Google Gemini Nano Banana 3（`gemini-nano-banana-3`）** の利用を強く推奨します（Antigravity プラグイン経由の追加キー不要実行、または公式 Gemini API BYOK に対応）。
 
 ---
 
@@ -89,11 +91,11 @@ flowchart LR
     G --> I["ワンクリック書き出し\n.HTML · 3D .GIF · WebM · .tcg3d.zip"]
 ```
 
-### 3 つの 3D レンダリングエンジン ＋ API キー不要の即席プレビュー
-1. **モード 1 · ロスレス・ペーパーカット・シャドーボックス（`paper-relief`・デフォルト）**：Nano Banana 3 でピクセル同期 4 色カットマスクと背景補完のみを行い、**100% 原画ピクセル** を 4 層にスライス。10 スライスの 350gsm アイボリー紙断面（`paperThick`）、9 タップの柔らかな層間シャドウ、自然なコットン紙グレインを描画し、**24K 部分箔押しアクセント（`paper-gold`）** もワンクリックで切り替え可能です。
-2. **モード A · 1-Shot G-Buffer POM（`gbuffer`）**：1 回の生成で 2×2 整合マップ（`Albedo` + `Depth` + `OpenGL Normal` + `Subject/Foil Mask`）を抽出し、**TCG テキスト平面固定**、Edge-NCC 自動位置合わせ、`--albedo` 無劣化合成に対応。
-3. **モード B · マルチレイヤー・ジオラマ（`diorama`）**：Nano Banana 3 ネイティブ 1 コール階層分解（`LAYER_DECOMPOSITION`）により 3〜5 層の RGBA レイヤーへ分離し、リアルタイム透視視差と **分解展開 X 線インスペクター** を提供。
-4. **API キー不要のローカル即時プレビュー**：キー設定なしで任意の TCG カード PNG をドラッグ＆ドロップ（または `Ctrl+V` 貼り付け）するだけで、ブラウザ単体で即座に 3D レリーフを確認できます。
+### 3 つの 3D レンダリングエンジン ＆ Nano Banana 3（`v1beta`）フル活用
+1. **モード 1 · ロスレス・ペーパーカット・シャドーボックス（`paper-relief`・デフォルト）**：Nano Banana 3（`thinking_level: "high"`・ロスレス `image/png`）で 4 色カットマスクを生成し、同一解像度の二値遮蔽マスクへ変換したうえで **Nano Banana 3 `v1beta` ハードマスク精密編集**（`ImageContent.annotations` `base_image` + `mask`）を実行。前景に隠れた領域のみを補完し、見えている背景ピクセルは 100% 無改変で保持します。Node.js が **100% 原画ピクセル** を 4 層へスライスし、10 スライスの 350gsm アイボリー紙断面（`paperThick`）、9 タップの柔らかな層間シャドウ、コットン紙グレイン、任意の **24K 箔押しアクセント（`paper-gold`）** を描画します。
+2. **モード A · 1-Shot G-Buffer POM（`gbuffer`）**：`thinking_level: "high"` で 2×2 整合高密度視覚マップ（`Albedo` + `Depth` + `OpenGL Normal` + `Subject/Foil Mask`）を抽出し、**TCG テキスト平面固定**、Edge-NCC 自動位置合わせ、`--albedo` 無劣化合成に対応。
+3. **モード B · マルチレイヤー・ジオラマ（`diorama`）**：Nano Banana 3 ネイティブの **1 回呼出フルキャンバス層分解**（`background: "auto"`・`mime_type: "image/png"`・`thinking_level: "high"`、不透明 L0＋透明 RGBA 前景層）により、リアルタイム透視視差と **分解展開 X 線インスペクター** を提供。
+4. **ネイティブ `2K`/`4K`/`8K` 超解像・`svg_layering`・Gemini 4 Hydrogen 解析**：画像単体入力のネイティブ超解像（`task: "upscale"`）、編集可能な階層 `<svg>` 出力（`task: "svg_layering"`）、`previous_interaction_id` によるマルチターン微調整、最新 **`gemini-4-hydrogen`** による自動カード構成解析を搭載。もちろん **API キー不要のローカル即時プレビュー** も可能です。
 
 ### コレクター向け仕上げ・カスタム裏面・サーバー不要エクスポート
 - **紙質感と多彩な TCG 加工**：標準の 350gsm ペーパーレリーフ（`paper-relief`）および 24K 箔押しアクセント（`paper-gold`）に加え、抑制の効いたコレクター向け加工（`sar-etch`、`dtcg-sp`、`opcg-manga`、`cosmos`、`gold`、`prism`、`pbr`）も選択可能。
@@ -150,27 +152,28 @@ npm run studio
 ```
 
 ブラウザで **`http://127.0.0.1:4390`** を開くと **BananaTCG 3D Studio** が起動します：
-1. **API キー不要**で、内蔵の 100% オリジナル MIT デモ 3D カードをすぐに操作できます。
+1. **API キー不要**で、内蔵の 100% オリジナルデモ 3D カードをすぐに操作できます。
 2. 任意の TCG カード PNG をドラッグ＆ドロップまたは `Ctrl+V` 貼り付けでローカル 3D プレビュー。
 3. **API Key (BYOK)** から Gemini または OpenAI 互換キーを設定（標準は**セッション限定メモリ保持**でディスクへ保存されません）。
 4. カスタムカード裏面（自動白余白トリミング）を読み込み、紙断面厚・視差深度・層間シャドウ・24K 箔押しを調整して **`.html`**、**3D `.gif`**、**`.webm`**、**`.tcg3d.zip`** へ書き出せます。
 
 #### スタンドアロン CLI コマンド例
 ```bash
-# 標準モード：ロスレス 4 層ペーパーレリーフ・シャドーボックス + カスタム裏面
-npx bananatcg render ./my-card.png --mode paper-relief --back-image ./my-back.png --title "My Card"
+# 標準モード：ロスレス 4 層ペーパーレリーフ + v1beta ハードマスク精密背景補完 + カスタム裏面
+npx bananatcg render ./my-card.png --mode paper-relief --thinking high --image-size 2K --back-image ./my-back.png --title "My Card"
 
 # 生成済みの Nano Banana 3 マスク＆背景をローカル処理し、オフライン HTML を書き出し
-npx bananatcg process-paper-relief --card ./my-card.png --mask ./mask.png --bg ./bg.png --back-image ./my-back.png --out ./tasks/my-card --export-html
+npx bananatcg process-paper-relief --input ./my-card.png --mask ./mask.png --bg ./bg.png --back-image ./my-back.png --out ./tasks/my-card --export-html
 
 # モード A：1-Shot G-Buffer PBR カード（ネイティブ 2K アップスケール＋拡張アート枠対応）
 npx bananatcg render ./my-card.png --mode gbuffer --upscale --extended-art --foil dtcg-sp
 
-# モード B：マルチレイヤー・ジオラマ（Nano Banana 3 ネイティブ LAYER_DECOMPOSITION）
-npx bananatcg render ./my-card.png --mode diorama --foil sar-etch
+# モード B：マルチレイヤー・ジオラマ（Nano Banana 3 1回呼出フルキャンバス層分解）
+npx bananatcg render ./my-card.png --mode diorama --thinking high --foil sar-etch
 
-# 単体での Nano Banana 3 ネイティブ 2K/4K 高画質化・拡張アート外描き
+# 単体での Nano Banana 3 ネイティブ 2K/4K/8K 超解像・編集可能 SVG 階層化・拡張アート外描き
 npx bananatcg upscale ./lowres-scan.png --size 2K
+npx bananatcg svg-layers ./my-card.png --size 2K --out ./my-card-layers.svg
 npx bananatcg extended-art ./my-card.png --out ./extended_art.png
 
 # 単一オフライン HTML またはポータブル .tcg3d.zip 書き出し
@@ -208,10 +211,10 @@ npx bananatcg pack ./tasks/my-card --out ./my-card.tcg3d.zip
 | **開発言語** | Strict TypeScript（`tsc --noEmit`、ESM、Node.js `>=20`） |
 | **描画エンジン** | 依存関係ゼロの WebGL 1.0 カスタム要素（`<banana-tcg>`） |
 | **標準 3D パイプライン** | 前面固定 4 層ペーパーカット・シャドーボックス（`L0`–`L3`、10 スライス 350gsm 紙断面、9 タップ柔和シャドウ） |
-| **AI モデル連携** | Google Gemini Nano Banana 3（`gemini-nano-banana-3`）— Antigravity ネイティブ連携 または BYOK Gemini / OpenAI リレー |
+| **AI モデル連携** | **Gemini Nano Banana 3（`gemini-nano-banana-3`・推奨）**（`v1beta` `thinking_level`・ハードマスク `image_metadata`・`2K`/`4K`/`8K` `upscale`・`svg_layering`・`previous_interaction_id`）＋ **Gemini 4 Hydrogen（`gemini-4-hydrogen`）** ビジョン解析 |
 | **対応書き出し形式** | 単一オフライン `.html`、純 TS 3D `.gif`（`gifenc`：鑑賞＆360°反転）、60fps `.webm`、`.tcg3d.zip` |
 | **多言語 UI** | English (`en`)、简体中文 (`zh`)、日本語 (`ja`) |
-| **ライセンス** | MIT オープンソース |
+| **ライセンス** | GNU AGPL-3.0 |
 
 ---
 
@@ -233,7 +236,7 @@ npx bananatcg pack ./tasks/my-card --out ./my-card.tcg3d.zip
 はい。**単一 `.html`** は WebGL エンジンとレイヤー画像を丸ごと内包しているため、受け取った相手は Chrome / Safari / Edge / Firefox でダブルクリックするだけでオフライン鑑賞できます。**3D `.gif`** も FFmpeg 不要で生成でき、X（旧 Twitter）、Discord、GitHub README 等へそのまま投稿可能です。
 
 ### この GitHub リポジトリに著作物の実物トレカ画像は含まれていますか？
-いいえ。[`demos/`](./demos/) 内のデモカードおよび内蔵カード裏面はすべて 100% オリジナルの MIT ライセンス素材です。個人のカードコレクションは `.gitignore` で永久除外されている `local-samples/` に保管でき、`npm run check:privacy` で公開前の自動検査を行えます。
+いいえ。[`demos/`](./demos/) 内のデモカードおよび内蔵カード裏面はすべて 100% オリジナル素材です。個人のカードコレクションは `.gitignore` で永久除外されている `local-samples/` に保管でき、`npm run check:privacy` で公開前の自動検査を行えます。
 
 ---
 
@@ -262,7 +265,7 @@ bananatcg/
 │   ├── server/                     # Pure Node HTTP + SSE Web Studio バックエンド
 │   ├── studio/                     # スタンドアロン BYOK Web Studio UI
 │   └── cli/                        # スタンドアロン CLI エントリポイント
-├── demos/                          # 100% オリジナル MIT デモカード
+├── demos/                          # 100% オリジナル内蔵デモカード
 ├── scripts/
 │   ├── build.mjs                   # esbuild 統合ビルドスクリプト
 │   └── check-privacy.mjs           # 公開前プライバシー＆機密自動スキャナー
@@ -289,4 +292,4 @@ BananaTCG は以下の 3 つの素晴らしい MIT オープンソースプロ�
 
 ## ライセンス
 
-MIT — 詳細は [`LICENSE`](./LICENSE) をご覧ください。
+GNU AGPL-3.0 — 詳細は [`LICENSE`](./LICENSE) をご覧ください。

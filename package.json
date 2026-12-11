@@ -1,9 +1,9 @@
 {
   "name": "bananatcg",
-  "version": "1.0.0",
-  "description": "Turn any flat TCG card into an interactive 3D tactile paper-relief shadowbox — Lossless Gemini Nano Banana 3 layering, zero-dep WebGL 1.0, Antigravity Plugin (Skill + 3D MCP App), BYOK Web Studio & CLI, offline HTML & 3D GIF export.",
+  "version": "1.1.0",
+  "description": "Turn any flat TCG card into an interactive 3D tactile paper-relief shadowbox — Lossless Gemini Nano Banana 3 (v1beta hard-mask, thinking_level, 2K/4K/8K upscale, svg_layering) + Gemini 4 Hydrogen, zero-dep WebGL 1.0, Antigravity Plugin & BYOK Studio.",
   "type": "module",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "author": "aoxzh (https://x.com/aoxzh)",
   "homepage": "https://github.com/aoxzh/bananatcg#readme",
   "repository": {
@@ -48,7 +48,7 @@
     "offline-html"
   ],
   "dependencies": {
-    "@google/genai": "^1.30.0",
+    "@google/genai": "^3.9.0",
     "@modelcontextprotocol/ext-apps": "^1.0.0",
     "@modelcontextprotocol/sdk": "^1.24.0",
     "fflate": "^0.8.2",

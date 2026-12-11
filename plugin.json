@@ -1,7 +1,7 @@
 {
   "name": "bananatcg",
   "displayName": "BananaTCG 3D",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Turn any flat TCG card into an interactive 3D tactile paper-relief shadowbox with Gemini Nano Banana 3, zero-dep WebGL, custom card backs, and offline HTML / 3D GIF export.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [

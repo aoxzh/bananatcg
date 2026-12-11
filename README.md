@@ -15,10 +15,10 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?logo=typescript&logoColor=white)](./tsconfig.json)
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A520-22c55e?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![WebGL](https://img.shields.io/badge/Viewer-Zero--Dep_WebGL_1.0-38bdf8)](./src/viewer/banana-tcg.ts)
-[![Gemini](https://img.shields.io/badge/AI-Gemini_Nano_Banana_3-facc15?logo=googlegemini&logoColor=black)](https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/)
+[![Gemini](https://img.shields.io/badge/AI-Gemini_Nano_Banana_3-facc15?logo=googlegemini&logoColor=black)](https://aistudio.google.com/docs/models/gemini-nano-banana-3)
 [![i18n](https://img.shields.io/badge/UI-EN_%7C_%E4%B8%AD%E6%96%87_%7C_%E6%97%A5%E6%9C%AC%E8%AA%9E-f59e0b)](./src/i18n/translations.ts)
 [![Follow @aoxzh](https://img.shields.io/badge/X-Follow_%40aoxzh-000000?logo=x&logoColor=white)](https://x.com/aoxzh)
-[![License: MIT](https://img.shields.io/badge/License-MIT-a78bfa.svg)](./LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-a78bfa.svg)](./LICENSE)
 
 </div>
 
@@ -26,7 +26,9 @@
 
 ## Summary (TL;DR)
 
-> **BananaTCG** is an open-source, strict-TypeScript **3D trading card engine and Antigravity plugin** that transforms any flat 2D TCG card image — including **Pokémon (PTCG), Digimon (DTCG), One Piece (OPCG), Yu-Gi-Oh! (OCG), Magic: The Gathering (MTG), Lorcana, Weiss Schwarz, and original alt-art cards** — into an interactive **3D tactile paper-relief shadowbox** in the browser. Unlike full-redraw AI filters or depth-warping shaders that blur fine typography or warp character faces, BananaTCG uses **Google Gemini Nano Banana 3** strictly for precision 4-color die-cut masks and occluded background inpainting, slicing **100% original card pixels** into front-pinned physical cardstock layers with authentic 350gsm warm-ivory cut edges, soft inter-layer shadows, 360° custom card-back flips, and one-click **offline standalone `.html`** and **true-3D animated `.gif`** export.
+> **BananaTCG** is an open-source, strict-TypeScript **3D trading card engine and Antigravity plugin** that transforms any flat 2D TCG card image — including **Pokémon (PTCG), Digimon (DTCG), One Piece (OPCG), Yu-Gi-Oh! (OCG), Magic: The Gathering (MTG), Lorcana, Weiss Schwarz, and original alt-art cards** — into an interactive **3D tactile paper-relief shadowbox** in the browser. Unlike full-redraw AI filters or depth-warping shaders that blur fine typography or warp character faces, BananaTCG pairs **Google Gemini Nano Banana 3 (`gemini-nano-banana-3`)** (`v1beta` `thinking_level: "high"`, hard mask-based surgical background inpainting, direct `2K`/`4K`/`8K` `upscale`, and `svg_layering`) with **Gemini 4 Hydrogen (`gemini-4-hydrogen`)** vision planning, slicing **100% original card pixels** into front-pinned physical cardstock layers with authentic 350gsm warm-ivory cut edges, soft inter-layer shadows, 360° custom card-back flips, and one-click **offline standalone `.html`** and **true-3D animated `.gif`** export.
+>
+> **Best-Quality Recommendation:** For the sharpest cutout silhouettes, pixel-locked 4-tier masks, hard-mask surgical background inpainting, and lossless `2K`/`4K`/`8K` upscaling, we strongly recommend using **Google Gemini Nano Banana 3 (`gemini-nano-banana-3`)** (supported natively via the Antigravity Plugin or official Gemini API BYOK).
 
 ---
 
@@ -89,11 +91,11 @@ flowchart LR
     G --> I["One-Click Exports\n.HTML · 3D .GIF · WebM · .tcg3d.zip"]
 ```
 
-### Three Built-In 3D Rendering Modes
-1. **Mode 1 · Lossless Paper-Cut Shadowbox (`paper-relief`, Default)**: Uses Nano Banana 3 to generate a pixel-locked 4-color die-cut stencil and clean recessed background, then slices **100% original card pixels** into 4 front-pinned layers rendered with 10-slice warm-ivory 350gsm matte cut-paper edge thickness (`paperThick`), 9-tap soft inter-layer paper drop shadows, subtle cotton-paper grain, and optional **24K Gold Foil Accent (`paper-gold`)**.
-2. **Mode A · 1-Shot G-Buffer POM (`gbuffer`)**: Extracts a pixel-aligned 2×2 G-Buffer (`Albedo` + `Depth` + `OpenGL Normal` + `Subject/Foil Mask`) with **TCG Text-Plane Pinning**, Edge-NCC auto-alignment, and `--albedo` lossless grafting.
-3. **Mode B · True Multi-Layer Pop-Out Diorama (`diorama`)**: Uses Nano Banana 3 Native 1-Call Layer Decomposition (`LAYER_DECOMPOSITION`) to split cards into 3–5 RGBA layers with real-time WebGL perspective and an **Exploded Stack X-Ray Inspector**.
-4. **Zero-API Instant Local Preview**: Drop or `Ctrl+V` paste any flat TCG card PNG directly into the browser for immediate client-side 3D relief preview — no API key required.
+### Three Built-In 3D Rendering Modes & Full Nano Banana 3 (`v1beta`) Capabilities
+1. **Mode 1 · Lossless Paper-Cut Shadowbox (`paper-relief`, Default)**: Uses Nano Banana 3 (`thinking_level: "high"`, lossless `image/png`) to generate a pixel-locked 4-color die-cut stencil, converts it into a matching-dimension binary occlusion mask, and runs **Nano Banana 3 `v1beta` Hard Mask-Based Editing** (`ImageContent.annotations` `base_image` + `mask`) to surgically inpaint ONLY behind occluded silhouettes while preserving 100% of visible background pixels untouched. Node.js then slices **100% original card pixels** into 4 front-pinned layers with 10-slice warm-ivory 350gsm cut-paper edges (`paperThick`), 9-tap soft shadows, matte cotton paper grain, and optional **24K Gold Foil Accent (`paper-gold`)**.
+2. **Mode A · 1-Shot G-Buffer POM (`gbuffer`)**: Extracts a pixel-aligned 2×2 dense visual perception G-Buffer (`Albedo` + `Depth` + `OpenGL Normal` + `Subject/Foil Mask`) with `thinking_level: "high"`, **TCG Text-Plane Pinning**, Edge-NCC auto-alignment, and `--albedo` lossless grafting.
+3. **Mode B · True Multi-Layer Pop-Out Diorama (`diorama`)**: Uses Nano Banana 3's **1-Call Full-Canvas Layer Decomposition** (`background: "auto"`, `mime_type: "image/png"`, `thinking_level: "high"`, opaque Layer 0 + transparent RGBA foreground layers) with real-time WebGL perspective and an **Exploded Stack X-Ray Inspector**.
+4. **Native 2K/4K/8K `upscale`, `svg_layering` & Gemini 4 Hydrogen Vision Planning**: Remaster low-resolution card scans via Nano Banana 3 image-only direct upscaling (`2K`/`4K`/`8K`), extract editable layered `<svg>` vectors (`task: "svg_layering"`), refine iterations via `previous_interaction_id`, and automatically plan card layers with **`gemini-4-hydrogen`** — or drop any PNG directly into the browser for **Zero-API Instant Local Preview**.
 
 ### Collector Craft, Custom Backs & Portable Exports
 - **Tactile Finishes**: Pure 350gsm Paper-Cut Relief (`paper-relief`), Paper + 24K Gold Accent (`paper-gold`), plus optional restrained collector finishes (`sar-etch`, `dtcg-sp`, `opcg-manga`, `cosmos`, `gold`, `prism`, `pbr`).
@@ -150,27 +152,28 @@ npm run studio
 ```
 
 Open **`http://127.0.0.1:4390`** to launch the **BananaTCG 3D Studio**:
-1. Inspect built-in 100% original MIT demo cards immediately with **zero API key**.
+1. Inspect built-in 100% original demo cards immediately with **zero API key**.
 2. Drag, drop, or `Ctrl+V` paste any TCG card PNG for instant local 3D preview.
 3. Click **API Key (BYOK)** to enter a Gemini or OpenAI-compatible key (defaults to **session-only memory** — never persisted to disk unless opted in).
 4. Upload an optional custom card back (white margins auto-trimmed), tune cut-paper thickness, parallax depth, shadow softness, or 24K gold foil, and export **`.html`**, **3D `.gif`**, **`.webm`**, or **`.tcg3d.zip`**.
 
 #### Standalone CLI Commands
 ```bash
-# Default Mode: Lossless 4-Layer Paper-Cut Shadowbox + Custom Card Back
-npx bananatcg render ./my-card.png --mode paper-relief --back-image ./my-back.png --title "My Card"
+# Default Mode: Lossless 4-Layer Paper-Cut Shadowbox + v1beta Hard-Mask Surgical BG Inpaint + Custom Card Back
+npx bananatcg render ./my-card.png --mode paper-relief --thinking high --image-size 2K --back-image ./my-back.png --title "My Card"
 
 # Process pre-generated Nano Banana 3 cutout mask + recessed background locally
-npx bananatcg process-paper-relief --card ./my-card.png --mask ./mask.png --bg ./bg.png --back-image ./my-back.png --out ./tasks/my-card --export-html
+npx bananatcg process-paper-relief --input ./my-card.png --mask ./mask.png --bg ./bg.png --back-image ./my-back.png --out ./tasks/my-card --export-html
 
 # Mode A: 1-Shot G-Buffer PBR Card (with Native 2K Upscale + Extended-Art Frame)
 npx bananatcg render ./my-card.png --mode gbuffer --upscale --extended-art --foil dtcg-sp
 
-# Mode B: Multi-Layer Pop-Out Diorama (Nano Banana 3 Native LAYER_DECOMPOSITION)
-npx bananatcg render ./my-card.png --mode diorama --foil sar-etch
+# Mode B: Multi-Layer Pop-Out Diorama (Nano Banana 3 1-Call Full-Canvas Decomposition)
+npx bananatcg render ./my-card.png --mode diorama --thinking high --foil sar-etch
 
-# Standalone Nano Banana 3 Native 2K/4K Upscale or Extended-Art Outpainting
+# Standalone Nano Banana 3 Native 2K/4K/8K Direct Upscale, Editable Layered SVG, or Extended-Art Outpainting
 npx bananatcg upscale ./lowres-scan.png --size 2K
+npx bananatcg svg-layers ./my-card.png --size 2K --out ./my-card-layers.svg
 npx bananatcg extended-art ./my-card.png --out ./extended_art.png
 
 # Export single-file offline HTML or portable .tcg3d.zip archive
@@ -208,10 +211,10 @@ Include the single compiled bundle (`dist/viewer/banana-tcg.js`, built from [`sr
 | **Language** | Strict TypeScript (`tsc --noEmit`, ESM, Node.js `>=20`) |
 | **Rendering Engine** | Zero-dependency WebGL 1.0 Custom Element (`<banana-tcg>`) |
 | **Default 3D Pipeline** | 4-Layer Front-Pinned Paper-Cut Shadowbox (`L0`–`L3`, 10-slice 350gsm matte edge extrusion, 9-tap soft drop shadow) |
-| **AI Model Integration** | Google Gemini Nano Banana 3 (`gemini-nano-banana-3`) — Native Antigravity Skill OR BYOK Gemini / OpenAI Relay |
+| **AI Model Integration** | **Gemini Nano Banana 3 (`gemini-nano-banana-3`, recommended)** (`v1beta` `thinking_level`, hard-mask `image_metadata`, `2K`/`4K`/`8K` `upscale`, `svg_layering`, `previous_interaction_id`) + **Gemini 4 Hydrogen (`gemini-4-hydrogen`)** Vision Planner |
 | **Export Formats** | Single-file offline `.html`, pure-TS 3D animated `.gif` (`gifenc`, showcase & 360° flip), 60fps `.webm`, `.tcg3d.zip` |
 | **UI Localization** | English (`en`), Simplified Chinese (`zh`), Japanese (`ja`) |
-| **License** | MIT Open Source |
+| **License** | GNU AGPL-3.0 |
 
 ---
 
@@ -233,7 +236,7 @@ Yes. Upload any card back PNG/JPG in the Web Studio or pass `--back-image` in th
 Yes. **Standalone `.html`** exports bundle the zero-dependency WebGL viewer and card layers into a single offline file that opens directly in Chrome, Edge, Safari, or Firefox. **3D `.gif`** exports render true-perspective animated GIFs directly in the browser (no FFmpeg required) for instant sharing on X/Twitter, Discord, Reddit, WeChat, or GitHub.
 
 ### Are copyrighted TCG card images stored in this GitHub repository?
-No. All demo cards under [`demos/`](./demos/) are 100% original MIT-licensed assets, and all built-in card backs are original vector artwork. Personal card collections belong in the permanently `.gitignore`d `local-samples/` directory, verified before every push with `npm run check:privacy`.
+No. All demo cards under [`demos/`](./demos/) are 100% original assets, and all built-in card backs are original vector artwork. Personal card collections belong in the permanently `.gitignore`d `local-samples/` directory, verified before every push with `npm run check:privacy`.
 
 ---
 
@@ -262,7 +265,7 @@ bananatcg/
 │   ├── server/                     # Pure Node HTTP + SSE backend for Web Studio
 │   ├── studio/                     # Standalone BYOK Web Studio UI
 │   └── cli/                        # Standalone CLI entrypoint
-├── demos/                          # 100% original MIT demo cards
+├── demos/                          # 100% original built-in demo cards
 ├── scripts/
 │   ├── build.mjs                   # Unified esbuild TypeScript -> dist/ compiler
 │   └── check-privacy.mjs           # Automated pre-publish privacy & secret scanner
@@ -289,4 +292,4 @@ BananaTCG unifies and extends ideas from three open-source MIT projects:
 
 ## License
 
-MIT — see [`LICENSE`](./LICENSE).
+GNU AGPL-3.0 — see [`LICENSE`](./LICENSE).

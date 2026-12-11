@@ -14,10 +14,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { ApiProviderMode, CardBackStyle, CardMode, CardPlan, DioramaLayerPrompt, FoilMode, SlabStyle } from '../core/types.js';
+import type { ApiProviderMode, CardBackStyle, CardMode, CardPlan, DioramaLayerPrompt, FoilMode, SlabStyle, ThinkingLevel } from '../core/types.js';
 import {
   exportSingleFileHtml,
+  extractSvgLayers,
   generateExtendedArtFrame,
+  normalizeThinkingLevel,
   packCardArchive,
   processDiorama,
   processGbuffer,
@@ -93,7 +95,10 @@ function printHelp(): void {
 Usage:
   bananatcg render <card.png> [options]
     --mode paper-relief|gbuffer|diorama  Generation mode (default: paper-relief)
-    --upscale                Remaster low-res card at 2K via Nano Banana 3 native UPSCALE
+    --image-size 1K|2K|4K    Nano Banana 3 output resolution (default: 1K)
+    --thinking minimal|medium|high  Nano Banana 3 reasoning effort (default: high)
+    --no-hard-mask           Disable v1beta hard-mask surgical BG inpainting
+    --upscale                Remaster low-res card at 2K via Nano Banana 3 native upscale
     --extended-art           Outpaint real Extended-Art acrylic border via Nano Banana 3
     --back-image <back.png>  Embed your own real TCG card back image (auto-trims white margins)
     --foil paper-relief|paper-gold|sar-etch|dtcg-sp|opcg-manga|cosmos|gold|prism|pbr
@@ -101,7 +106,7 @@ Usage:
     --out <dir>              Output directory (default: ./tasks/<timestamp>_<name>)
     --title "<name>"         Card display title
     --provider google|relay  Override API provider
-    --no-vision              Skip automatic Vision card analysis
+    --no-vision              Skip automatic Gemini 4 Hydrogen Vision card analysis
     --no-html                Skip single-file showcase.html export
 
   bananatcg process-paper-relief --input <card.png> --mask <mask.png> --bg <bg.png> --out <dir> [options]
@@ -109,7 +114,8 @@ Usage:
     --extended-art <ext.png> Embed Nano Banana 3 Extended-Art frame backdrop
     --export-html            Write standalone showcase.html
 
-  bananatcg upscale <card.png> [--size 2K|4K] [--out <file.png>]
+  bananatcg upscale <card.png> [--size 2K|4K|8K] [--out <file.png>]
+  bananatcg svg-layers <card.png> [--size 1K|2K] [--thinking medium|high] [--out <file.svg>]
   bananatcg extended-art <card.png> [--title "<name>"] [--out <file.png>]
 
   bananatcg process-gbuffer --input <raw_2x2.png> --out <dir> [options]
@@ -159,6 +165,7 @@ try {
         ? rawMode
         : 'paper-relief';
 
+    const imgSz = strFlag(flags, 'image-size');
     const res = await renderTcgCardPipeline({
       inputImagePath: path.resolve(input),
       backImagePath: strFlag(flags, 'back-image') ? path.resolve(strFlag(flags, 'back-image')!) : null,
@@ -166,7 +173,9 @@ try {
       mode: resolvedMode,
       title: strFlag(flags, 'title') || baseName,
       providerConfig,
-      imageSize: strFlag(flags, 'image-size') === '2K' ? '2K' : '1K',
+      imageSize: imgSz === '4K' ? '4K' : imgSz === '2K' ? '2K' : '1K',
+      thinkingLevel: normalizeThinkingLevel(strFlag(flags, 'thinking'), 'high') as ThinkingLevel,
+      hardMaskInpaint: !flags['no-hard-mask'],
       size: Number(strFlag(flags, 'size') || 540),
       foilMode: strFlag(flags, 'foil') || '',
       slab: strFlag(flags, 'slab') || 'none',
@@ -183,12 +192,32 @@ try {
     if (res.htmlPath) console.log(`  Offline HTML: ${path.relative(process.cwd(), res.htmlPath)}`);
   } else if (cmd === 'upscale') {
     const input = pos[0] || strFlag(flags, 'input');
-    if (!input) throw new Error('Usage: bananatcg upscale <card.png> [--size 2K|4K] [--out <file.png>]');
-    const target = strFlag(flags, 'size') === '4K' ? '4K' : '2K';
+    if (!input) throw new Error('Usage: bananatcg upscale <card.png> [--size 2K|4K|8K] [--out <file.png>]');
+    const rawTarget = strFlag(flags, 'size');
+    const target: '2K' | '4K' | '8K' = rawTarget === '8K' ? '8K' : rawTarget === '4K' ? '4K' : '2K';
     const outPath = path.resolve(strFlag(flags, 'out') || `${input.replace(/\.[^.]+$/, '')}_${target.toLowerCase()}.png`);
     const res = await upscaleCardImage(providerConfig, fs.readFileSync(path.resolve(input)), target);
     fs.writeFileSync(outPath, res.buffer);
     console.log(`Upscaled (${target}) saved to: ${outPath}`);
+  } else if (cmd === 'svg-layers') {
+    const input = pos[0] || strFlag(flags, 'input');
+    if (!input) throw new Error('Usage: bananatcg svg-layers <card.png> [--size 1K|2K] [--thinking medium|high] [--out <file.svg>]');
+    const outPath = path.resolve(strFlag(flags, 'out') || `${input.replace(/\.[^.]+$/, '')}_layers.svg`);
+    const thinking: 'medium' | 'high' = strFlag(flags, 'thinking') === 'medium' ? 'medium' : 'high';
+    const res = await extractSvgLayers(
+      providerConfig,
+      fs.readFileSync(path.resolve(input)),
+      strFlag(flags, 'title') || path.basename(input, path.extname(input)),
+      { imageSize: strFlag(flags, 'size') === '1K' ? '1K' : '2K', thinkingLevel: thinking }
+    );
+    if (!res.svg) throw new Error('Nano Banana 3 did not return an SVG payload (ensure official v1beta paid tier access).');
+    fs.writeFileSync(outPath, res.svg, 'utf8');
+    console.log(`Layered SVG saved to: ${outPath}`);
+    if (res.preview) {
+      const previewPath = outPath.replace(/\.svg$/i, '_preview.png');
+      fs.writeFileSync(previewPath, res.preview.buffer);
+      console.log(`Flattened preview saved to: ${previewPath}`);
+    }
   } else if (cmd === 'extended-art') {
     const input = pos[0] || strFlag(flags, 'input');
     if (!input) throw new Error('Usage: bananatcg extended-art <card.png> [--out <file.png>]');

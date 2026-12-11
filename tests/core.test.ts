@@ -5,14 +5,19 @@ import os from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
 import {
+  DEFAULT_GOOGLE_IMAGE_MODEL,
+  DEFAULT_GOOGLE_VISION_MODEL,
   buildDioramaLayerPrompts,
   buildExtendedArtPrompt,
   buildGbufferExtractionPrompt,
   buildNativeOneShotDecompositionPrompt,
+  buildOcclusionMaskFromStencil,
   buildPaperCutoutMaskPrompt,
   buildRecessedBackgroundPrompt,
   createDefaultTcgDioramaPlan,
   exportSingleFileHtml,
+  extractInteractionOutputs,
+  normalizeThinkingLevel,
   packCardArchive,
   processDiorama,
   processGbuffer,
@@ -285,7 +290,50 @@ test('processPaperRelief cuts lossless 4-tier paper shadowbox layers and auto-tr
     const bPrompt = buildRecessedBackgroundPrompt('Test Card');
     assert.match(mPrompt, /#FF0000/);
     assert.match(bPrompt, /BACKGROUND LAYER/);
+
+    // Verify v1beta binary occlusion mask builder from 4-color stencil
+    const occPng = await buildOcclusionMaskFromStencil(maskPath, W, H, 2);
+    const { data: occRaw, info: occInfo } = await sharp(occPng).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    assert.equal(occInfo.width, W);
+    assert.equal(occInfo.height, H);
+    // Top-left (0,0) is pure visible background (black=0); center hero (60,80) is occluded (white=255)
+    assert.equal(occRaw[0], 0);
+    assert.equal(occRaw[(80 * W + 60) * 4], 255);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('Nano Banana 3 v1beta & Gemini 4 Hydrogen helpers comply with SDK >= 3.8 schema', () => {
+  assert.equal(DEFAULT_GOOGLE_IMAGE_MODEL, 'gemini-nano-banana-3');
+  assert.equal(DEFAULT_GOOGLE_VISION_MODEL, 'gemini-4-hydrogen');
+
+  // "low" is invalid on Nano Banana 3 -> must fall back safely
+  assert.equal(normalizeThinkingLevel('high'), 'high');
+  assert.equal(normalizeThinkingLevel('minimal'), 'minimal');
+  assert.equal(normalizeThinkingLevel('low', 'medium'), 'medium');
+  assert.equal(normalizeThinkingLevel(undefined, 'high'), 'high');
+
+  const pngB64 = Buffer.from([137, 80, 78, 71]).toString('base64');
+  const svgB64 = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><text>HP 120</text></svg>', 'utf8').toString('base64');
+  const parsed = extractInteractionOutputs({
+    id: 'v1_inter_test_123',
+    output_text: '{"cardTitle":"Test"}',
+    steps: [
+      { type: 'thought', content: [{ type: 'text', text: 'planning...' }] },
+      {
+        type: 'model_output',
+        content: [
+          { type: 'image', mime_type: 'image/png', data: pngB64 },
+          { type: 'image', mime_type: 'image/svg+xml', data: svgB64 },
+        ],
+      },
+    ],
+  });
+
+  assert.equal(parsed.interactionId, 'v1_inter_test_123');
+  assert.equal(parsed.images.length, 1);
+  assert.equal(parsed.images[0].mimeType, 'image/png');
+  assert.match(parsed.svg || '', /<svg/);
+  assert.equal(parsed.text, '{"cardTitle":"Test"}');
 });

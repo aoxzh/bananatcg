@@ -1,14 +1,17 @@
 /**
- * Strict TypeScript Gemini Nano Banana 3 (`gemini-nano-banana-3`) Client.
+ * Strict TypeScript Gemini Nano Banana 3 (`gemini-nano-banana-3`) & Gemini 4 Hydrogen Client.
  *
- * Directly leverages official Nano Banana 3 capabilities (Dec 2026 release):
- *   1. Native Alpha Transparency (`background: "transparent" | "opaque" | "auto"`)
- *   2. Native 1-Call Layer Decomposition (`imageConfig.task: "LAYER_DECOMPOSITION"` + relay layer model)
- *      with automatic fallback to rate-safe <=3 concurrent per-layer RGBA extraction
- *   3. Native Direct Upscaling (`imageConfig.task: "UPSCALE"` -> 2K / 4K)
- *   4. Native Extended-Art Outpainting (real Extended-Art Acrylic Display Frames!)
- *   5. Native Layered Vector Export (`imageConfig.task: "SVG_LAYERING"`)
- *   6. Dual Provider Support: Official Google Gemini API (`@google/genai`) + OpenAI-Compatible Relays
+ * Fully implements official Gemini Nano Banana 3 (`v1beta`, `@google/genai >= 3.8.0`) capabilities:
+ *   1. Official `v1beta` Interactions API with 300s timeout & SDK >= 3.8 `steps` schema extraction
+ *   2. Configurable Thinking Levels (`thinking_level: "minimal" | "medium" | "high"`; omits `max_output_tokens`)
+ *   3. Native Alpha Transparency & Lossless PNG (`response_format.background: "auto" | "opaque" | "transparent"`, `mime_type: "image/png"`)
+ *   4. Hard Mask-Based Surgical Editing (`ImageContent.annotations` -> `image_metadata` `base_image` + binary PNG `mask`)
+ *   5. Spec-Compliant Direct Upscaling (`generation_config.image_config.task: "upscale"` -> `2K` | `4K` | `8K`, image-only input, omits `aspect_ratio`)
+ *   6. Native 1-Call Full-Canvas Layer Decomposition (`background: "auto"`, `mime_type: "image/png"`, `thinking_level: "high"`, 3-6 registered layers)
+ *   7. Native Layered Vector Extraction (`generation_config.image_config.task: "svg_layering"` -> editable `<svg>` + flattened PNG preview)
+ *   8. Stateful Multi-Turn Refinement (`previous_interaction_id`)
+ *   9. Modern Vision Auto-Planner powered by `gemini-4-hydrogen` (replacing deprecated 2.5 models)
+ *  10. Dual Provider Support: Official Google Gemini API (`@google/genai`) + OpenAI-Compatible Relays
  *
  * Privacy / Security:
  *   - API keys are redacted from all errors and never logged or written to artifacts.
@@ -19,8 +22,10 @@ import type {
   DioramaLayerPrompt,
   FoilMode,
   FxType,
+  NanoBananaImageSize,
   ProviderConfigInput,
   ResolvedProviderConfig,
+  ThinkingLevel,
 } from './types.js';
 import {
   buildExtendedArtPrompt,
@@ -31,13 +36,14 @@ import {
 } from './prompts.js';
 
 export const DEFAULT_GOOGLE_IMAGE_MODEL = 'gemini-nano-banana-3';
-export const DEFAULT_GOOGLE_VISION_MODEL = 'gemini-2.5-flash';
+export const DEFAULT_GOOGLE_VISION_MODEL = 'gemini-4-hydrogen';
 export const DEFAULT_RELAY_BASE_URL = 'https://openrouter.ai/api/v1';
 export const DEFAULT_RELAY_IMAGE_MODEL = 'google/gemini-nano-banana-3';
 export const DEFAULT_RELAY_LAYER_MODEL = 'google/nano-banana-3-layer-decomposition';
-export const DEFAULT_RELAY_VISION_MODEL = 'google/gemini-2.5-flash';
+export const DEFAULT_RELAY_VISION_MODEL = 'google/gemini-4-hydrogen';
 
 export const MAX_CONCURRENT_IMAGE_CALLS = 3;
+export const NANO_BANANA_TIMEOUT_MS = 300_000;
 
 export interface ExtractedImage {
   buffer: Buffer;
@@ -45,19 +51,38 @@ export interface ExtractedImage {
 }
 
 export interface GenerateImageOptions {
-  prompt: string;
+  prompt?: string;
   inputImage?: Buffer | string | null;
+  maskImage?: Buffer | string | null;
   aspectRatio?: string;
-  imageSize?: '1K' | '2K' | '4K';
+  imageSize?: NanoBananaImageSize;
   background?: 'auto' | 'opaque' | 'transparent';
-  task?: 'UPSCALE' | 'LAYER_DECOMPOSITION' | 'SVG_LAYERING';
+  outputMimeType?: 'image/png' | 'image/jpeg';
+  thinkingLevel?: ThinkingLevel;
+  task?: 'upscale' | 'svg_layering';
+  previousInteractionId?: string;
+  store?: boolean;
 }
 
 export interface GenerateImageResult extends ExtractedImage {
   images: ExtractedImage[];
   svg?: string;
+  interactionId?: string;
   model: string;
   provider: 'google' | 'relay';
+}
+
+/**
+ * Clamp/normalize thinking level to Nano Banana 3's valid enum (`minimal` | `medium` | `high`).
+ * Note: `"low"` is rejected by Nano Banana 3 with `400 INVALID_ARGUMENT`.
+ */
+export function normalizeThinkingLevel(
+  level?: string | null,
+  fallback: ThinkingLevel = 'medium'
+): ThinkingLevel {
+  const v = String(level || '').toLowerCase().trim();
+  if (v === 'minimal' || v === 'medium' || v === 'high') return v;
+  return fallback;
 }
 
 export function resolveProviderConfig(input: ProviderConfigInput = {}): ResolvedProviderConfig {
@@ -123,7 +148,11 @@ function toBase64Payload(input: Buffer | string, defaultMime = 'image/png'): { d
 function extractGeminiOutputs(response: unknown): { images: ExtractedImage[]; svg?: string } {
   const images: ExtractedImage[] = [];
   let svg: string | undefined;
-  const resp = response as { candidates?: Array<{ content?: { parts?: Array<{ inlineData?: { data?: string; mimeType?: string }; text?: string }> } }> };
+  const resp = response as {
+    candidates?: Array<{
+      content?: { parts?: Array<{ inlineData?: { data?: string; mimeType?: string }; text?: string }> };
+    }>;
+  };
   for (const cand of resp?.candidates ?? []) {
     for (const part of cand?.content?.parts ?? []) {
       if (part?.inlineData?.data) {
@@ -142,39 +171,89 @@ function extractGeminiOutputs(response: unknown): { images: ExtractedImage[]; sv
   return { images, svg };
 }
 
-function extractInteractionOutputs(interaction: unknown): { images: ExtractedImage[]; svg?: string } {
+/**
+ * Extracts images, layered SVG, text, and interaction ID from a Gemini Interactions API response
+ * across both SDK >= 2.0/3.8 (`steps[].content[]` + `output_image` + `output_text`) and legacy `outputs[]`.
+ */
+export function extractInteractionOutputs(interaction: unknown): {
+  images: ExtractedImage[];
+  svg?: string;
+  text: string;
+  interactionId?: string;
+} {
   const images: ExtractedImage[] = [];
   let svg: string | undefined;
-  const inter = interaction as {
-    outputs?: Array<{
-      type?: string;
-      data?: string;
-      mime_type?: string;
-      inline_data?: { data?: string; mime_type?: string };
-      inlineData?: { data?: string; mimeType?: string };
-    }>;
-    output_image?: { data?: string; mime_type?: string };
+  const textParts: string[] = [];
+
+  type ContentPart = {
+    type?: string;
+    text?: string;
+    data?: string;
+    mime_type?: string;
+    inline_data?: { data?: string; mime_type?: string };
+    inlineData?: { data?: string; mimeType?: string };
   };
-  for (const item of inter?.outputs ?? []) {
+
+  const inter = interaction as {
+    id?: string;
+    output_text?: string | null;
+    output_image?: { data?: string; mime_type?: string } | null;
+    steps?: Array<{ type?: string; content?: ContentPart[] }>;
+    outputs?: ContentPart[];
+  };
+
+  const pushPart = (item: ContentPart) => {
     const raw = item?.data || item?.inline_data?.data || item?.inlineData?.data;
     const mime = item?.mime_type || item?.inline_data?.mime_type || item?.inlineData?.mimeType || 'image/png';
-    if (!raw) continue;
-    if (mime.includes('svg')) svg = Buffer.from(raw, 'base64').toString('utf8');
-    else images.push({ buffer: Buffer.from(raw, 'base64'), mimeType: mime });
+    if (raw) {
+      if (mime.includes('svg')) {
+        svg = Buffer.from(raw, 'base64').toString('utf8');
+      } else {
+        images.push({ buffer: Buffer.from(raw, 'base64'), mimeType: mime });
+      }
+      return;
+    }
+    if (typeof item?.text === 'string' && item.text.length > 0) {
+      textParts.push(item.text);
+      if (!svg && item.text.includes('<svg')) {
+        const m = item.text.match(/<svg[\s\S]*<\/svg>/i);
+        if (m) svg = m[0];
+      }
+    }
+  };
+
+  // 1) Canonical SDK >= 2.0 / 3.8 `steps` schema
+  for (const step of inter?.steps ?? []) {
+    if (step?.type && step.type !== 'model_output') continue;
+    for (const item of step?.content ?? []) pushPart(item);
   }
+
+  // 2) Fallback `outputs` array
+  if (!images.length && !svg) {
+    for (const item of inter?.outputs ?? []) pushPart(item);
+  }
+
+  // 3) Convenience helper `output_image`
   if (!images.length && inter?.output_image?.data) {
-    images.push({
-      buffer: Buffer.from(inter.output_image.data, 'base64'),
-      mimeType: inter.output_image.mime_type || 'image/png',
-    });
+    const mime = inter.output_image.mime_type || 'image/png';
+    if (mime.includes('svg')) {
+      svg = Buffer.from(inter.output_image.data, 'base64').toString('utf8');
+    } else {
+      images.push({ buffer: Buffer.from(inter.output_image.data, 'base64'), mimeType: mime });
+    }
   }
-  return { images, svg };
+
+  const text =
+    (typeof inter?.output_text === 'string' && inter.output_text.trim()) ||
+    textParts.join('\n').trim();
+
+  return { images, svg, text, interactionId: typeof inter?.id === 'string' ? inter.id : undefined };
 }
 
 async function fetchWithTimeout(
   url: string,
   init: RequestInit,
-  timeoutMs = 180_000
+  timeoutMs = NANO_BANANA_TIMEOUT_MS
 ): Promise<{ ok: boolean; status: number; raw: string; json: Record<string, unknown> | null }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -273,14 +352,23 @@ function relayHeaders(cfg: ResolvedProviderConfig, isJson = true): Record<string
   const headers: Record<string, string> = { Authorization: `Bearer ${cfg.apiKey}` };
   if (isJson) headers['Content-Type'] = 'application/json';
   if (cfg.baseUrl.includes('openrouter.ai')) {
-    headers['HTTP-Referer'] = 'https://github.com/bananatcg/bananatcg';
+    headers['HTTP-Referer'] = 'https://github.com/aoxzh/bananatcg';
     headers['X-Title'] = 'BananaTCG';
   }
   return headers;
 }
 
+function createGoogleClient(apiKey: string, apiVersion: 'v1' | 'v1beta' = 'v1beta'): GoogleGenAI {
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: { apiVersion, timeout: NANO_BANANA_TIMEOUT_MS },
+  });
+}
+
 /**
- * Core Nano Banana 3 multimodal image generation / editing / native task call.
+ * Core Nano Banana 3 multimodal image generation, hard-mask editing, upscaling & SVG layering call.
+ * Defaults to Google's official `v1beta` Interactions API (required for `background`, lossless
+ * `mime_type: "image/png"`, `8K`, `image_config.task`, and `image_metadata` hard masks).
  */
 export async function generateNanoBananaImage(
   rawConfig: ProviderConfigInput,
@@ -294,81 +382,152 @@ export async function generateNanoBananaImage(
   }
 
   const {
-    prompt,
+    prompt = '',
     inputImage = null,
+    maskImage = null,
     aspectRatio = '2:3',
     imageSize = '1K',
     background = 'auto',
+    outputMimeType = 'image/png',
+    thinkingLevel,
     task,
+    previousInteractionId,
+    store,
   } = options;
+
+  // Enforce spec rules:
+  // - `transparent` background requires `image/png` (pairing with `image/jpeg` returns 400)
+  // - `svg_layering` only supports `medium` or `high` thinking levels (and single-turn only)
+  const effectiveMime: 'image/png' | 'image/jpeg' =
+    background === 'transparent' ? 'image/png' : outputMimeType;
+  const resolvedThinking: ThinkingLevel = normalizeThinkingLevel(
+    thinkingLevel,
+    task === 'svg_layering' ? 'medium' : 'medium'
+  );
+  const safeThinking: ThinkingLevel =
+    task === 'svg_layering' && resolvedThinking === 'minimal' ? 'medium' : resolvedThinking;
 
   try {
     if (cfg.provider === 'google') {
-      const ai = new GoogleGenAI({ apiKey: cfg.apiKey, httpOptions: { timeout: 240_000 } });
+      const ai = createGoogleClient(cfg.apiKey, 'v1beta');
 
-      // 1) Official Interactions API (first-class support for native background & task!)
-      const interactionsApi = (ai as unknown as { interactions?: { create?: (req: Record<string, unknown>) => Promise<unknown> } }).interactions;
+      // 1) Official Interactions API (`v1beta`, SDK >= 3.8.0)
+      const interactionsApi = (
+        ai as unknown as { interactions?: { create?: (req: Record<string, unknown>) => Promise<unknown> } }
+      ).interactions;
+
       if (interactionsApi && typeof interactionsApi.create === 'function') {
         try {
-          const input = inputImage
-            ? [
-                {
-                  type: 'image',
-                  data: toBase64Payload(inputImage).data,
-                  mime_type: toBase64Payload(inputImage).mimeType,
-                },
-                { type: 'text', text: prompt },
-              ]
-            : prompt;
+          let inputPayload: unknown;
+
+          if (task === 'upscale' && inputImage) {
+            // Official `upscale` spec: image-only input, NO text prompt, OMIT `aspect_ratio`
+            const base = toBase64Payload(inputImage);
+            inputPayload = [{ type: 'image', mime_type: base.mimeType, data: base.data }];
+          } else if (inputImage && maskImage) {
+            // Official `v1beta` Hard Mask-Based Editing (`ImageContent.annotations`)
+            const base = toBase64Payload(inputImage);
+            const mask = toBase64Payload(maskImage, 'image/png');
+            inputPayload = [
+              {
+                type: 'image',
+                mime_type: base.mimeType,
+                data: base.data,
+                annotations: [{ type: 'image_metadata', reference_type: 'base_image' }],
+              },
+              {
+                type: 'image',
+                mime_type: 'image/png',
+                data: mask.data,
+                annotations: [{ type: 'image_metadata', reference_type: 'mask' }],
+              },
+              ...(prompt ? [{ type: 'text', text: prompt }] : []),
+            ];
+          } else if (inputImage) {
+            const base = toBase64Payload(inputImage);
+            inputPayload = [
+              { type: 'image', mime_type: base.mimeType, data: base.data },
+              ...(prompt ? [{ type: 'text', text: prompt }] : []),
+            ];
+          } else {
+            inputPayload = prompt;
+          }
 
           const responseFormat: Record<string, unknown> = {
             type: 'image',
-            mime_type: 'image/png',
             image_size: imageSize,
-            background,
           };
-          if (aspectRatio) responseFormat.aspect_ratio = aspectRatio;
+          if (task !== 'svg_layering') {
+            responseFormat.mime_type = effectiveMime;
+          }
+          if (task !== 'upscale' && aspectRatio) {
+            responseFormat.aspect_ratio = aspectRatio;
+          }
+          if (task !== 'upscale' && task !== 'svg_layering' && background !== 'auto') {
+            responseFormat.background = background;
+          }
+
+          // Never set `max_output_tokens` on Nano Banana models
+          const generationConfig: Record<string, unknown> = {};
+          if (task === 'upscale') {
+            generationConfig.image_config = { task: 'upscale' };
+          } else if (task === 'svg_layering') {
+            generationConfig.image_config = { task: 'svg_layering' };
+            generationConfig.thinking_level = safeThinking;
+          } else {
+            generationConfig.thinking_level = safeThinking;
+          }
 
           const reqPayload: Record<string, unknown> = {
             model: cfg.imageModel,
-            input,
+            input: inputPayload,
+            response_modalities: task === 'upscale' || maskImage ? ['image'] : ['text', 'image'],
             response_format: responseFormat,
+            generation_config: generationConfig,
           };
-          if (task) {
-            reqPayload.generation_config = {
-              image_config: {
-                task: task.toLowerCase(),
-                background,
-                image_size: imageSize,
-                ...(aspectRatio ? { aspect_ratio: aspectRatio } : {}),
-              },
-            };
+          if (previousInteractionId && task !== 'svg_layering') {
+            reqPayload.previous_interaction_id = previousInteractionId;
+          }
+          if (typeof store === 'boolean') {
+            reqPayload.store = store;
           }
 
           const interaction = await interactionsApi.create(reqPayload);
           const out = extractInteractionOutputs(interaction);
           if (out.images.length > 0 || out.svg) {
-            const primary = out.images[0] || { buffer: Buffer.from(out.svg || ''), mimeType: 'image/svg+xml' };
-            return { ...primary, images: out.images, svg: out.svg, model: cfg.imageModel, provider: 'google' };
+            const primary = out.images[0] || {
+              buffer: Buffer.from(out.svg || '', 'utf8'),
+              mimeType: 'image/svg+xml',
+            };
+            return {
+              ...primary,
+              images: out.images,
+              svg: out.svg,
+              interactionId: out.interactionId,
+              model: cfg.imageModel,
+              provider: 'google',
+            };
           }
         } catch {
-          // Graceful fallback to models.generateContent
+          // Graceful fallback to models.generateContent for legacy gateways / proxy compatibility
         }
       }
 
-      // 2) Official generateContent API (supports imageConfig.background & imageConfig.task)
-      const finalPrompt =
-        background === 'transparent'
+      // 2) Fallback: `models.generateContent`
+      const fallbackPrompt =
+        task === 'upscale'
+          ? buildUpscalePrompt()
+          : background === 'transparent'
           ? `${prompt}\nOutput a crisp 4-channel RGBA PNG with 100% native transparent background.`
           : prompt;
       const contents = inputImage
-        ? [{ inlineData: toBase64Payload(inputImage) }, { text: finalPrompt }]
-        : finalPrompt;
+        ? [{ inlineData: toBase64Payload(inputImage) }, { text: fallbackPrompt }]
+        : fallbackPrompt;
 
       const imageConfig: Record<string, unknown> = { imageSize };
-      if (aspectRatio) imageConfig.aspectRatio = aspectRatio;
+      if (task !== 'upscale' && aspectRatio) imageConfig.aspectRatio = aspectRatio;
       if (background !== 'auto') imageConfig.background = background;
-      if (task) imageConfig.task = task;
+      if (task) imageConfig.task = task.toUpperCase();
 
       const tryGenerate = async (cfgObj: Record<string, unknown>) =>
         ai.models.generateContent({
@@ -383,7 +542,7 @@ export async function generateNanoBananaImage(
       } catch (err) {
         const msg = String((err as Error)?.message || '');
         if (/background|task|image_config|imageConfig|Unknown name/i.test(msg)) {
-          const cleanCfg: Record<string, unknown> = { imageSize };
+          const cleanCfg: Record<string, unknown> = { imageSize: imageSize === '8K' ? '4K' : imageSize };
           if (aspectRatio) cleanCfg.aspectRatio = aspectRatio;
           try {
             response = await tryGenerate({ responseModalities: ['IMAGE', 'TEXT'], imageConfig: cleanCfg });
@@ -397,19 +556,20 @@ export async function generateNanoBananaImage(
 
       const out = extractGeminiOutputs(response);
       if (!out.images.length && !out.svg) {
-        throw new Error('Gemini API returned no image content. Check model ID and safety/quota limits.');
+        throw new Error('Gemini API returned no image content. Check model ID, paid-tier access, and quota limits.');
       }
-      const primary = out.images[0] || { buffer: Buffer.from(out.svg || ''), mimeType: 'image/svg+xml' };
+      const primary = out.images[0] || { buffer: Buffer.from(out.svg || '', 'utf8'), mimeType: 'image/svg+xml' };
       return { ...primary, images: out.images, svg: out.svg, model: cfg.imageModel, provider: 'google' };
     }
 
-    // RELAY MODE (OpenRouter / VibeShell / OpenAI-compatible)
+    // RELAY MODE (OpenRouter / OpenAI-compatible gateways)
+    const relayPrompt = task === 'upscale' && !prompt ? buildUpscalePrompt() : prompt;
     const base = cfg.baseUrl
       .replace(/\/chat\/completions$/, '')
       .replace(/\/images\/generations$/, '')
       .replace(/\/images\/edits$/, '');
 
-    const tryEditsFirst = Boolean(inputImage) && background === 'transparent' && !base.includes('openrouter.ai');
+    const tryEditsFirst = Boolean(inputImage) && (background === 'transparent' || Boolean(maskImage)) && !base.includes('openrouter.ai');
 
     const callImagesEdits = async () => {
       const { data, mimeType } = toBase64Payload(inputImage!);
@@ -417,12 +577,16 @@ export async function generateNanoBananaImage(
       const ext = mimeType.includes('jpeg') ? 'jpg' : mimeType.includes('webp') ? 'webp' : 'png';
       const form = new FormData();
       form.append('model', cfg.imageModel);
-      form.append('prompt', prompt);
+      form.append('prompt', relayPrompt);
       form.append('image', new Blob([buf], { type: mimeType }), `card.${ext}`);
+      if (maskImage) {
+        const m = toBase64Payload(maskImage, 'image/png');
+        form.append('mask', new Blob([Buffer.from(m.data, 'base64')], { type: 'image/png' }), 'mask.png');
+      }
       form.append('resolution', imageSize);
       form.append('background', background === 'transparent' ? 'transparent' : 'auto');
       form.append('output_format', 'png');
-      if (aspectRatio) form.append('aspect_ratio', aspectRatio);
+      if (task !== 'upscale' && aspectRatio) form.append('aspect_ratio', aspectRatio);
       return fetchWithTimeout(`${base}/images/edits`, {
         method: 'POST',
         headers: relayHeaders(cfg, false),
@@ -436,7 +600,7 @@ export async function generateNanoBananaImage(
         headers: relayHeaders(cfg, true),
         body: JSON.stringify({
           model: cfg.imageModel,
-          prompt,
+          prompt: relayPrompt,
           aspect_ratio: aspectRatio,
           resolution: imageSize,
           background: background === 'transparent' ? 'transparent' : 'auto',
@@ -457,11 +621,11 @@ export async function generateNanoBananaImage(
               type: 'text',
               text:
                 background === 'transparent'
-                  ? `${prompt}\nOutput must be a native 4-channel transparent RGBA PNG.`
-                  : prompt,
+                  ? `${relayPrompt}\nOutput must be a native 4-channel transparent RGBA PNG.`
+                  : relayPrompt,
             },
           ]
-        : prompt;
+        : relayPrompt;
 
       const body: Record<string, unknown> = {
         model: cfg.imageModel,
@@ -469,7 +633,7 @@ export async function generateNanoBananaImage(
         messages: [{ role: 'user', content }],
         image_config: {
           image_size: imageSize,
-          ...(aspectRatio ? { aspect_ratio: aspectRatio } : {}),
+          ...(task !== 'upscale' && aspectRatio ? { aspect_ratio: aspectRatio } : {}),
           ...(task ? { task } : {}),
         },
       };
@@ -513,22 +677,72 @@ export async function generateNanoBananaImage(
 }
 
 /**
- * Native Nano Banana 3 Direct Upscaling (`imageConfig.task: "UPSCALE"` -> 2K / 4K).
- * Turns low-res 430x600 TCG database scans into ultra-sharp 2K/4K cards with exact typography preserved!
+ * Native Nano Banana 3 Direct Upscaling (`v1beta`, `task: "upscale"` -> `2K` | `4K` | `8K`).
+ * Spec-compliant: sends image-only input (no text prompt) and omits `aspect_ratio`.
+ * Note: `"8K"` requires a `>= 2K` input image.
  */
 export async function upscaleCardImage(
   rawConfig: ProviderConfigInput,
   inputImage: Buffer | string,
-  targetSize: '2K' | '4K' = '2K',
-  aspectRatio = '2:3'
+  targetSize: '2K' | '4K' | '8K' = '2K'
 ): Promise<GenerateImageResult> {
   return generateNanoBananaImage(rawConfig, {
-    prompt: buildUpscalePrompt(),
     inputImage,
-    aspectRatio,
     imageSize: targetSize,
-    background: 'auto',
-    task: 'UPSCALE',
+    outputMimeType: 'image/png',
+    task: 'upscale',
+  });
+}
+
+/**
+ * Native Nano Banana 3 Hard Mask-Based Surgical Editing (`v1beta`, `ImageContent.annotations`).
+ * White mask pixels (> 127) are edited/inpainted; black pixels (= 0) stay 100% preserved pixel-for-pixel.
+ */
+export async function editCardWithHardMask(
+  rawConfig: ProviderConfigInput,
+  options: {
+    baseImage: Buffer | string;
+    maskImage: Buffer | string;
+    prompt: string;
+    imageSize?: NanoBananaImageSize;
+    aspectRatio?: string;
+    thinkingLevel?: ThinkingLevel;
+  }
+): Promise<GenerateImageResult> {
+  return generateNanoBananaImage(rawConfig, {
+    prompt: options.prompt,
+    inputImage: options.baseImage,
+    maskImage: options.maskImage,
+    aspectRatio: options.aspectRatio || '2:3',
+    imageSize: options.imageSize || '1K',
+    outputMimeType: 'image/png',
+    thinkingLevel: options.thinkingLevel || 'high',
+  });
+}
+
+/**
+ * Stateful Multi-Turn Refinement (`previous_interaction_id`).
+ * Lets callers surgically adjust a previous Nano Banana 3 mask, layer, or background without restarting.
+ */
+export async function refineCardInteraction(
+  rawConfig: ProviderConfigInput,
+  options: {
+    previousInteractionId: string;
+    prompt: string;
+    aspectRatio?: string;
+    imageSize?: NanoBananaImageSize;
+    background?: 'auto' | 'opaque' | 'transparent';
+    thinkingLevel?: ThinkingLevel;
+  }
+): Promise<GenerateImageResult> {
+  return generateNanoBananaImage(rawConfig, {
+    prompt: options.prompt,
+    previousInteractionId: options.previousInteractionId,
+    aspectRatio: options.aspectRatio || '2:3',
+    imageSize: options.imageSize || '1K',
+    background: options.background || 'auto',
+    outputMimeType: 'image/png',
+    thinkingLevel: options.thinkingLevel || 'high',
   });
 }
 
@@ -539,7 +753,8 @@ export async function generateExtendedArtFrame(
   rawConfig: ProviderConfigInput,
   inputImage: Buffer | string,
   cardTitle = 'TCG Card',
-  imageSize: '1K' | '2K' = '1K'
+  imageSize: '1K' | '2K' | '4K' = '1K',
+  thinkingLevel: ThinkingLevel = 'medium'
 ): Promise<GenerateImageResult> {
   return generateNanoBananaImage(rawConfig, {
     prompt: buildExtendedArtPrompt(cardTitle),
@@ -547,41 +762,51 @@ export async function generateExtendedArtFrame(
     aspectRatio: '2:3',
     imageSize,
     background: 'opaque',
+    outputMimeType: 'image/png',
+    thinkingLevel,
   });
 }
 
 /**
- * Native Nano Banana 3 `SVG_LAYERING` Extractor (returns live editable `<svg>` + preview PNG).
+ * Native Nano Banana 3 `svg_layering` Extractor (`v1beta`, single-turn).
+ * Returns BOTH a self-contained editable `<svg>` (`image/svg+xml` with `<g>` groups & live `<text>`)
+ * and a flattened PNG preview from `interaction.steps`.
  */
 export async function extractSvgLayers(
   rawConfig: ProviderConfigInput,
   inputImage: Buffer | string,
-  cardTitle = 'TCG Card'
-): Promise<{ svg: string | null; preview?: ExtractedImage }> {
+  cardTitle = 'TCG Card',
+  options: { imageSize?: '1K' | '2K'; thinkingLevel?: 'medium' | 'high' } = {}
+): Promise<{ svg: string | null; preview?: ExtractedImage; interactionId?: string }> {
   const res = await generateNanoBananaImage(rawConfig, {
-    prompt: `Extract editable layered SVG groups (<g>) and live <text> labels for this trading card (${cardTitle}), preserving exact layout.`,
+    prompt: `Extract editable layered SVG groups (<g>) and live <text> labels for this trading card (${cardTitle}), preserving exact layout, badges, and typography.`,
     inputImage,
     aspectRatio: '2:3',
-    background: 'transparent',
-    task: 'SVG_LAYERING',
+    imageSize: options.imageSize || '2K',
+    thinkingLevel: options.thinkingLevel || 'high',
+    task: 'svg_layering',
+    store: false,
   });
-  return { svg: res.svg || null, preview: res.images[0] };
+  return { svg: res.svg || null, preview: res.images[0], interactionId: res.interactionId };
 }
 
 /**
- * Native 1-Call Layer Decomposition (`LAYER_DECOMPOSITION` / relay layer model)
- * Returns multiple pixel-locked RGBA layers in 1 request when supported, or `null` to signal graceful per-layer fallback.
+ * Native 1-Call Full-Canvas Layer Decomposition (`v1beta`).
+ * Per official Nano Banana 3 docs: leaves `response_format.background` as `"auto"` (keeps Layer 0
+ * opaque while foreground Layers 1-N are transparent RGBA PNGs), requests `mime_type: "image/png"`,
+ * matches source `aspect_ratio`, and uses `thinking_level: "high"` (never sends an invalid task enum).
+ * Returns 2-6 full-canvas PNG layers on success, or `null` to signal graceful per-layer fallback.
  */
 export async function tryNativeOneShotLayerDecomposition(
   rawConfig: ProviderConfigInput,
   inputImage: Buffer | string,
   plan: CardPlan,
-  imageSize: '1K' | '2K' = '1K'
+  imageSize: '1K' | '2K' | '4K' = '1K'
 ): Promise<ExtractedImage[] | null> {
   const cfg = resolveProviderConfig(rawConfig);
   if (!cfg.apiKey) return null;
 
-  // 1) Relay with dedicated `nano-banana-3-layer-decomposition` endpoint
+  // 1) Relay with dedicated layer-decomposition model
   if (cfg.provider === 'relay' && cfg.layerModel) {
     try {
       const base = cfg.baseUrl.replace(/\/chat\/completions$/, '').replace(/\/images\/edits$/, '');
@@ -594,15 +819,19 @@ export async function tryNativeOneShotLayerDecomposition(
       form.append('num_layers', String(plan.layers.length));
       form.append('layer_descriptions', JSON.stringify(plan.layers.map((l) => l.description)));
       form.append('resolution', imageSize);
-      form.append('background', 'transparent');
+      form.append('background', 'auto');
       form.append('output_format', 'png');
       form.append('aspect_ratio', plan.aspectRatio || '2:3');
 
-      const resp = await fetchWithTimeout(`${base}/images/edits`, {
-        method: 'POST',
-        headers: relayHeaders(cfg, false),
-        body: form,
-      }, 210_000);
+      const resp = await fetchWithTimeout(
+        `${base}/images/edits`,
+        {
+          method: 'POST',
+          headers: relayHeaders(cfg, false),
+          body: form,
+        },
+        NANO_BANANA_TIMEOUT_MS
+      );
       if (resp.ok) {
         const imgs = await extractImagesFromRelayPayload(resp.json);
         if (imgs.length >= 2) return imgs;
@@ -612,7 +841,7 @@ export async function tryNativeOneShotLayerDecomposition(
     }
   }
 
-  // 2) Official Google Gemini API `LAYER_DECOMPOSITION`
+  // 2) Official Google Gemini Nano Banana 3 `v1beta` 1-call multi-layer decomposition
   if (cfg.provider === 'google') {
     try {
       const res = await generateNanoBananaImage(rawConfig, {
@@ -620,8 +849,9 @@ export async function tryNativeOneShotLayerDecomposition(
         inputImage,
         aspectRatio: plan.aspectRatio || '2:3',
         imageSize,
-        background: 'transparent',
-        task: 'LAYER_DECOMPOSITION',
+        background: 'auto',
+        outputMimeType: 'image/png',
+        thinkingLevel: 'high',
       });
       if (res.images.length >= 2) return res.images;
     } catch {
@@ -633,8 +863,8 @@ export async function tryNativeOneShotLayerDecomposition(
 }
 
 /**
- * Vision Auto-Planner: analyzes any uploaded TCG card and proposes optimal foil craft,
- * lighting tint, and 3-5 depth layers.
+ * Vision Auto-Planner powered by Gemini 4 Hydrogen (`gemini-4-hydrogen`) over the Interactions API.
+ * Analyzes any uploaded TCG card and proposes optimal foil craft, lighting tint, and 3-5 depth layers.
  */
 export async function analyzeTcgCard(
   rawConfig: ProviderConfigInput,
@@ -650,13 +880,39 @@ export async function analyzeTcgCard(
   try {
     let rawText = '';
     if (cfg.provider === 'google') {
-      const ai = new GoogleGenAI({ apiKey: cfg.apiKey, httpOptions: { timeout: 60_000 } });
-      const res = await ai.models.generateContent({
-        model: cfg.visionModel,
-        contents: [{ inlineData: toBase64Payload(inputImage) }, { text: prompt }] as unknown as string,
-        config: { responseMimeType: 'application/json', temperature: 0.15 },
-      });
-      rawText = res?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('\n') || '';
+      const ai = createGoogleClient(cfg.apiKey, 'v1');
+      const imgPayload = toBase64Payload(inputImage);
+
+      // Prefer official Interactions API (`gemini-4-hydrogen`)
+      const interactionsApi = (
+        ai as unknown as { interactions?: { create?: (req: Record<string, unknown>) => Promise<unknown> } }
+      ).interactions;
+      if (interactionsApi && typeof interactionsApi.create === 'function') {
+        try {
+          const interaction = await interactionsApi.create({
+            model: cfg.visionModel,
+            input: [
+              { type: 'image', data: imgPayload.data, mime_type: imgPayload.mimeType },
+              { type: 'text', text: prompt },
+            ],
+            response_format: { type: 'text', mime_type: 'application/json' },
+            generation_config: { temperature: 0.15 },
+            store: false,
+          });
+          rawText = extractInteractionOutputs(interaction).text;
+        } catch {
+          // Graceful fallback to generateContent
+        }
+      }
+
+      if (!rawText) {
+        const res = await ai.models.generateContent({
+          model: cfg.visionModel,
+          contents: [{ inlineData: imgPayload }, { text: prompt }] as unknown as string,
+          config: { responseMimeType: 'application/json', temperature: 0.15 },
+        });
+        rawText = res?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('\n') || '';
+      }
     } else {
       const base = cfg.baseUrl.replace(/\/chat\/completions$/, '');
       const { data, mimeType } = toBase64Payload(inputImage);
@@ -694,11 +950,11 @@ export async function analyzeTcgCard(
         cardTitle: parsed.cardTitle || fallbackTitle,
         franchiseStyle: parsed.franchiseStyle || 'custom',
         hasTextOverlay: parsed.hasTextOverlay !== false,
-        recommendedMode: parsed.recommendedMode || 'diorama',
-        foilMode: (parsed.foilMode as FoilMode) || 'sar-etch',
-        fxType: (parsed.fxType as FxType) || 'stars',
-        lightColor: parsed.lightColor || '#fff4de',
-        rimColor: parsed.rimColor || '#63d8ff',
+        recommendedMode: parsed.recommendedMode || 'paper-relief',
+        foilMode: (parsed.foilMode as FoilMode) || 'paper-relief',
+        fxType: (parsed.fxType as FxType) || 'none',
+        lightColor: parsed.lightColor || '#fffcf5',
+        rimColor: parsed.rimColor || '#f4efe6',
         foilFocus: parsed.foilFocus || 'metallic armor, borders, badges, and weapons',
         aspectRatio: '2:3',
         layers: parsed.layers.map((l, idx) => ({

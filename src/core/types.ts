@@ -50,6 +50,12 @@ export type SpinMode = 'none' | 'float' | 'turntable' | 'showcase';
 
 export type ApiProviderMode = 'google' | 'relay';
 
+/** Nano Banana 3 configurable reasoning effort ("low" is unsupported by the API). */
+export type ThinkingLevel = 'minimal' | 'medium' | 'high';
+
+/** Nano Banana 3 native output resolutions (1K default, 2K, 4K, 8K on v1beta). */
+export type NanoBananaImageSize = '1K' | '2K' | '4K' | '8K';
+
 export interface ProviderConfigInput {
   provider?: ApiProviderMode;
   apiKey?: string;

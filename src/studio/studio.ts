@@ -50,6 +50,9 @@ const btnClearBack = document.getElementById('btnClearBack') as HTMLButtonElemen
 const zipInput = document.getElementById('zipInput') as HTMLInputElement;
 const cardTitleInput = document.getElementById('cardTitleInput') as HTMLInputElement;
 const genModeSelect = document.getElementById('genModeSelect') as HTMLSelectElement;
+const thinkingLevelSelect = document.getElementById('thinkingLevelSelect') as HTMLSelectElement;
+const imageSizeSelect = document.getElementById('imageSizeSelect') as HTMLSelectElement;
+const chkHardMask = document.getElementById('chkHardMask') as HTMLInputElement;
 const chkUpscale = document.getElementById('chkUpscale') as HTMLInputElement;
 const chkExtendedArt = document.getElementById('chkExtendedArt') as HTMLInputElement;
 const chkNativeLayers = document.getElementById('chkNativeLayers') as HTMLInputElement;
@@ -362,6 +365,9 @@ btnGenerateAI.addEventListener('click', async () => {
         foilMode: foilModeSelect.value,
         slab: slabSelect.value,
         backStyle: backStyleSelect.value,
+        imageSize: imageSizeSelect.value,
+        thinkingLevel: thinkingLevelSelect.value,
+        hardMaskInpaint: chkHardMask.checked,
         upscaleSource: chkUpscale.checked,
         generateExtendedArt: chkExtendedArt.checked,
         preferNativeOneShotLayers: chkNativeLayers.checked,

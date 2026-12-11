@@ -11,6 +11,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import sharp from 'sharp';
 import type {
   CardBackStyle,
   CardManifest,
@@ -19,6 +20,7 @@ import type {
   PipelineProgressEvent,
   ProviderConfigInput,
   SlabStyle,
+  ThinkingLevel,
 } from './types.js';
 import {
   buildDioramaLayerPrompts,
@@ -31,15 +33,18 @@ import {
 } from './prompts.js';
 import {
   analyzeTcgCard,
+  editCardWithHardMask,
   generateExtendedArtFrame,
   generateNanoBananaImage,
+  normalizeThinkingLevel,
+  resolveProviderConfig,
   runInRateSafeBatches,
   tryNativeOneShotLayerDecomposition,
   upscaleCardImage,
 } from './nano-banana-client.js';
 import { processGbuffer } from './process-gbuffer.js';
 import { processDiorama, type InputDioramaLayer } from './process-diorama.js';
-import { processPaperRelief } from './process-paper-relief.js';
+import { buildOcclusionMaskFromStencil, processPaperRelief } from './process-paper-relief.js';
 import { exportSingleFileHtml } from './exporter.js';
 
 export interface RenderPipelineOptions {
@@ -51,7 +56,9 @@ export interface RenderPipelineOptions {
   mode?: CardMode;
   title?: string;
   providerConfig?: ProviderConfigInput;
-  imageSize?: '1K' | '2K';
+  imageSize?: '1K' | '2K' | '4K';
+  thinkingLevel?: ThinkingLevel;
+  hardMaskInpaint?: boolean;
   size?: number;
   foilMode?: FoilMode | string;
   slab?: SlabStyle | string;
@@ -81,6 +88,8 @@ export async function renderTcgCardPipeline(options: RenderPipelineOptions): Pro
     title = '',
     providerConfig = {},
     imageSize = '1K',
+    thinkingLevel = 'high',
+    hardMaskInpaint = true,
     size = 540,
     foilMode = '',
     slab = 'none',
@@ -92,6 +101,9 @@ export async function renderTcgCardPipeline(options: RenderPipelineOptions): Pro
     exportHtml = true,
     onProgress = () => {},
   } = options;
+
+  const resolvedThinking = normalizeThinkingLevel(thinkingLevel, 'high');
+  const resolvedProvider = resolveProviderConfig(providerConfig);
 
   fs.mkdirSync(outputDir, { recursive: true });
 
@@ -120,12 +132,12 @@ export async function renderTcgCardPipeline(options: RenderPipelineOptions): Pro
   const effectiveTitle = title || plan.cardTitle || fallbackTitle;
   const effectiveFoil = foilMode || (mode === 'paper-relief' ? 'paper-relief' : plan.foilMode || 'paper-relief');
 
-  // Optional Step: Native Nano Banana 3 Direct 2K Remaster Upscaling (`task: "UPSCALE"`)
+  // Optional Step: Native Nano Banana 3 Direct 2K Remaster Upscaling (`v1beta`, `task: "upscale"`)
   let upscaledWithNanoBanana = false;
   if (upscaleSource) {
-    onProgress({ stage: 'upscale', step: step++, total: totalSteps, message: 'Remastering card at 2K via Nano Banana 3 native UPSCALE...' });
+    onProgress({ stage: 'upscale', step: step++, total: totalSteps, message: 'Remastering card at 2K via Nano Banana 3 native upscale (v1beta)...' });
     try {
-      const up = await upscaleCardImage(providerConfig, sourceBuf, '2K', plan.aspectRatio || '2:3');
+      const up = await upscaleCardImage(providerConfig, sourceBuf, '2K');
       sourceBuf = up.buffer;
       originalSavePath = path.join(outputDir, 'source_card_2k.png');
       fs.writeFileSync(originalSavePath, sourceBuf);
@@ -180,34 +192,98 @@ export async function renderTcgCardPipeline(options: RenderPipelineOptions): Pro
   if (mode === 'paper-relief') {
     const maskPrompt = buildPaperCutoutMaskPrompt(effectiveTitle, plan);
     const bgPrompt = buildRecessedBackgroundPrompt(effectiveTitle, plan);
-    onProgress({
-      stage: 'generate',
-      step: step++,
-      total: totalSteps,
-      message: 'Generating 4-tier pixel-locked paper stencil & clean recessed background via Nano Banana 3 (2 parallel calls)...',
-    });
+    const maskPath = path.join(outputDir, 'raw_paper_mask.png');
+    const bgPath = path.join(outputDir, 'raw_recessed_bg.png');
 
-    const [maskGen, bgGen] = await Promise.all([
-      generateNanoBananaImage(providerConfig, {
+    if (hardMaskInpaint && resolvedProvider.provider === 'google') {
+      // Official Nano Banana 3 v1beta surgical workflow:
+      // 1) Generate 4-color pixel-locked stencil (`thinking_level`, lossless PNG)
+      // 2) Derive matching-dimension binary occlusion PNG mask & surgically inpaint ONLY behind characters/HUD
+      onProgress({
+        stage: 'generate',
+        step: step++,
+        total: totalSteps,
+        message: `Generating 4-tier pixel-locked paper stencil via Nano Banana 3 (thinking: ${resolvedThinking})...`,
+      });
+      const maskGen = await generateNanoBananaImage(providerConfig, {
         prompt: maskPrompt,
         inputImage: sourceBuf,
         aspectRatio: '2:3',
         imageSize,
         background: 'opaque',
-      }),
-      generateNanoBananaImage(providerConfig, {
-        prompt: bgPrompt,
-        inputImage: sourceBuf,
-        aspectRatio: '2:3',
-        imageSize,
-        background: 'opaque',
-      }),
-    ]);
+        outputMimeType: 'image/png',
+        thinkingLevel: resolvedThinking,
+      });
+      fs.writeFileSync(maskPath, maskGen.buffer);
 
-    const maskPath = path.join(outputDir, 'raw_paper_mask.png');
-    const bgPath = path.join(outputDir, 'raw_recessed_bg.png');
-    fs.writeFileSync(maskPath, maskGen.buffer);
-    fs.writeFileSync(bgPath, bgGen.buffer);
+      onProgress({
+        stage: 'generate',
+        step: step++,
+        total: totalSteps,
+        message: 'Surgically inpainting recessed background via Nano Banana 3 v1beta hard-mask editing...',
+      });
+      const srcMeta = await sharp(sourceBuf).metadata();
+      const srcW = srcMeta.width || 640;
+      const srcH = srcMeta.height || 900;
+      const occlusionMaskPng = await buildOcclusionMaskFromStencil(maskGen.buffer, srcW, srcH, 6);
+      fs.writeFileSync(path.join(outputDir, 'raw_occlusion_mask.png'), occlusionMaskPng);
+
+      let bgBufResult: Buffer;
+      try {
+        const maskedBg = await editCardWithHardMask(providerConfig, {
+          baseImage: sourceBuf,
+          maskImage: occlusionMaskPng,
+          prompt: bgPrompt,
+          imageSize,
+          aspectRatio: '2:3',
+          thinkingLevel: resolvedThinking,
+        });
+        bgBufResult = maskedBg.buffer;
+      } catch {
+        const fallbackBg = await generateNanoBananaImage(providerConfig, {
+          prompt: bgPrompt,
+          inputImage: sourceBuf,
+          aspectRatio: '2:3',
+          imageSize,
+          background: 'opaque',
+          outputMimeType: 'image/png',
+          thinkingLevel: resolvedThinking,
+        });
+        bgBufResult = fallbackBg.buffer;
+      }
+      fs.writeFileSync(bgPath, bgBufResult);
+    } else {
+      onProgress({
+        stage: 'generate',
+        step: step++,
+        total: totalSteps,
+        message: `Generating 4-tier pixel-locked paper stencil & recessed background via Nano Banana 3 (thinking: ${resolvedThinking})...`,
+      });
+
+      const [maskGen, bgGen] = await Promise.all([
+        generateNanoBananaImage(providerConfig, {
+          prompt: maskPrompt,
+          inputImage: sourceBuf,
+          aspectRatio: '2:3',
+          imageSize,
+          background: 'opaque',
+          outputMimeType: 'image/png',
+          thinkingLevel: resolvedThinking,
+        }),
+        generateNanoBananaImage(providerConfig, {
+          prompt: bgPrompt,
+          inputImage: sourceBuf,
+          aspectRatio: '2:3',
+          imageSize,
+          background: 'opaque',
+          outputMimeType: 'image/png',
+          thinkingLevel: resolvedThinking,
+        }),
+      ]);
+
+      fs.writeFileSync(maskPath, maskGen.buffer);
+      fs.writeFileSync(bgPath, bgGen.buffer);
+    }
 
     onProgress({
       stage: 'calibrate',
@@ -231,13 +307,15 @@ export async function renderTcgCardPipeline(options: RenderPipelineOptions): Pro
       fxType: 'none',
     });
   } else if (mode === 'gbuffer') {
-    onProgress({ stage: 'generate', step: step++, total: totalSteps, message: 'Extracting 2x2 G-Buffer (Depth + OpenGL Normals + Foil Mask) via Nano Banana 3...' });
+    onProgress({ stage: 'generate', step: step++, total: totalSteps, message: `Extracting 2x2 G-Buffer (Depth + OpenGL Normals + Foil Mask) via Nano Banana 3 (thinking: ${resolvedThinking})...` });
     const gen = await generateNanoBananaImage(providerConfig, {
       prompt: gbufferPrompt,
       inputImage: sourceBuf,
       aspectRatio: '2:3',
       imageSize,
       background: 'auto',
+      outputMimeType: 'image/png',
+      thinkingLevel: resolvedThinking,
     });
 
     const rawSheetPath = path.join(outputDir, 'raw_sheet_2x2.png');
@@ -307,6 +385,8 @@ export async function renderTcgCardPipeline(options: RenderPipelineOptions): Pro
             aspectRatio: plan.aspectRatio || '2:3',
             imageSize,
             background: lp.opaque ? 'opaque' : 'transparent',
+            outputMimeType: 'image/png',
+            thinkingLevel: resolvedThinking,
           });
           const outPath = path.join(rawLayersDir, lp.file);
           fs.writeFileSync(outPath, gen.buffer);

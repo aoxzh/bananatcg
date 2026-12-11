@@ -252,6 +252,69 @@ export async function trimCardMarginsToPng(
   await pipe.resize(targetW, targetH, { fit: 'fill', kernel: 'lanczos3' }).png({ compressionLevel: 8 }).toFile(outPath);
 }
 
+/**
+ * Build a matching-dimension lossless binary PNG hard mask from a 4-color paper stencil.
+ * White (255) = occluded foreground/midground/HUD pixels for Nano Banana 3 surgical inpainting;
+ * Black (0) = visible background pixels preserved 100% untouched.
+ */
+export async function buildOcclusionMaskFromStencil(
+  stencilInput: Buffer | string,
+  targetWidth: number,
+  targetHeight: number,
+  dilatePx = 6
+): Promise<Buffer> {
+  const raw = await sharp(stencilInput)
+    .resize(targetWidth, targetHeight, { fit: 'fill', kernel: 'nearest' })
+    .ensureAlpha()
+    .raw()
+    .toBuffer();
+
+  const labels = new Uint8Array(targetWidth * targetHeight);
+  for (let i = 0; i < targetWidth * targetHeight; i++) {
+    const p = i * 4;
+    labels[i] = classifyMaskPixel(raw[p], raw[p + 1], raw[p + 2]);
+  }
+  const clean = majorityDespeckle(labels, targetWidth, targetHeight, 2);
+
+  // Foreground/midground/HUD pixels (label > 0) become white edit regions (1); background (0) stays preserved (0)
+  let fg = new Uint8Array(targetWidth * targetHeight);
+  for (let i = 0; i < clean.length; i++) fg[i] = clean[i] > 0 ? 1 : 0;
+
+  // Dilate mask slightly so seam edges around character silhouettes blend invisibly
+  const r = Math.max(0, Math.min(20, Math.round(dilatePx)));
+  for (let step = 0; step < r; step++) {
+    const next = new Uint8Array(fg);
+    for (let y = 0; y < targetHeight; y++) {
+      for (let x = 0; x < targetWidth; x++) {
+        const idx = y * targetWidth + x;
+        if (fg[idx]) continue;
+        if (
+          (x > 0 && fg[idx - 1]) ||
+          (x + 1 < targetWidth && fg[idx + 1]) ||
+          (y > 0 && fg[idx - targetWidth]) ||
+          (y + 1 < targetHeight && fg[idx + targetWidth])
+        ) {
+          next[idx] = 1;
+        }
+      }
+    }
+    fg = next;
+  }
+
+  const rgba = Buffer.alloc(targetWidth * targetHeight * 4);
+  for (let i = 0; i < fg.length; i++) {
+    const v = fg[i] ? 255 : 0;
+    const p = i * 4;
+    rgba[p] = v;
+    rgba[p + 1] = v;
+    rgba[p + 2] = v;
+    rgba[p + 3] = 255;
+  }
+  return sharp(rgba, { raw: { width: targetWidth, height: targetHeight, channels: 4 } })
+    .png({ compressionLevel: 6 })
+    .toBuffer();
+}
+
 export interface ProcessPaperReliefOptions {
   originalPath: string;
   maskPath: string;

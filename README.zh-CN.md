@@ -15,10 +15,10 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?logo=typescript&logoColor=white)](./tsconfig.json)
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A520-22c55e?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![WebGL](https://img.shields.io/badge/Viewer-Zero--Dep_WebGL_1.0-38bdf8)](./src/viewer/banana-tcg.ts)
-[![Gemini](https://img.shields.io/badge/AI-Gemini_Nano_Banana_3-facc15?logo=googlegemini&logoColor=black)](https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/)
+[![Gemini](https://img.shields.io/badge/AI-Gemini_Nano_Banana_3-facc15?logo=googlegemini&logoColor=black)](https://aistudio.google.com/docs/models/gemini-nano-banana-3)
 [![i18n](https://img.shields.io/badge/UI-EN_%7C_%E4%B8%AD%E6%96%87_%7C_%E6%97%A5%E6%9C%AC%E8%AA%9E-f59e0b)](./src/i18n/translations.ts)
 [![Follow @aoxzh](https://img.shields.io/badge/X-Follow_%40aoxzh-000000?logo=x&logoColor=white)](https://x.com/aoxzh)
-[![License: MIT](https://img.shields.io/badge/License-MIT-a78bfa.svg)](./LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-a78bfa.svg)](./LICENSE)
 
 </div>
 
@@ -26,7 +26,9 @@
 
 ## 核心简介（TL;DR）
 
-> **BananaTCG** 是一款开源、严格 TypeScript 编写的 **3D TCG 立体卡牌渲染引擎与 Antigravity 插件**，可将任意平面集换式卡牌图片——涵盖 **宝可梦 PTCG、数码宝贝 DTCG、海贼王 OPCG、游戏王 OCG、万智牌 MTG、Lorcana、黑白双翼 Weiss Schwarz 及原创同人卡**——转化为浏览器内可 360° 交互把玩的 **3D 纸质浮雕立体卡（Shadowbox）**。区别于直接重绘画面或深度拉伸滤镜容易导致文字模糊与人物失真的做法，BananaTCG 仅借助 **Google Gemini Nano Banana 3** 生成像素级对齐的四色刀模与遮挡背景补全，随后直接裁切 **100% 原始卡面像素**，构建出带 350gsm 哑光切纸白边、层间柔和纸影、自定义真实卡背 360° 翻转，以及一键导出 **单文件离线 `.html`** 和 **真 3D 动图 `.gif`** 的高精度立体卡牌。
+> **BananaTCG** 是一款开源、严格 TypeScript 编写的 **3D TCG 立体卡牌渲染引擎与 Antigravity 插件**，可将任意平面集换式卡牌图片——涵盖 **宝可梦 PTCG、数码宝贝 DTCG、海贼王 OPCG、游戏王 OCG、万智牌 MTG、Lorcana、黑白双翼 Weiss Schwarz 及原创同人卡**——转化为浏览器内可 360° 交互把玩的 **3D 纸质浮雕立体卡（Shadowbox）**。区别于直接重绘画面或深度拉伸滤镜容易导致文字模糊与人物失真的做法，BananaTCG 深度结合 **Google Gemini Nano Banana 3（`gemini-nano-banana-3`）**（完整接入 `v1beta` `thinking_level: "high"`、硬遮罩精准背景补全、原生 `2K`/`4K`/`8K` 无损超分与 `svg_layering`）以及 **Gemini 4 Hydrogen（`gemini-4-hydrogen`）** 视觉规划，直接裁切 **100% 原始卡面像素**，呈现 350gsm 哑光切纸白边、层间柔和纸影、自定义真实卡背 360° 翻转，以及一键导出 **单文件离线 `.html`** 和 **真 3D 动图 `.gif`**。
+>
+> **最佳画质建议**：为了获得最精准的四层刀模边缘、硬遮罩无损背景补全与高分辨率细节表现，**强烈建议使用 Google Gemini Nano Banana 3（`gemini-nano-banana-3`）**（支持通过 Antigravity 插件零额外 Key 直接调用，或使用官方 Gemini API BYOK）。
 
 ---
 
@@ -89,11 +91,11 @@ flowchart LR
     G --> I["一键零服务器导出\n.HTML · 3D .GIF · WebM · .tcg3d.zip"]
 ```
 
-### 内置三种 3D 渲染模式 + 零 Key 本地预览
-1. **模式 1 · 无损纸质浮雕立体卡（`paper-relief`，默认推荐）**：由 Nano Banana 3 精准产出四色刀模与纯净内凹背景，Node.js 直接裁切 **100% 原始卡面像素** 为 4 层，WebGL 渲染 10 层切片 350gsm 象牙白切纸边缘（`paperThick`）、9 采样柔和层间纸影、细腻棉纸纹理，并可选叠加 **24K 局部烫金（`paper-gold`）**。
-2. **模式 A · 单次 G-Buffer 视差重打光（`gbuffer`）**：一次生成像素对齐 2×2 贴图集（`Albedo` + `Depth` + `OpenGL Normal` + `Subject/Foil Mask`），支持 **TCG 文本平面锁定**、Edge-NCC 自动防撕裂对齐与 `--albedo` 原图无损嫁接。
-3. **模式 B · 真多层破框手办立牌（`diorama`）**：调用 Nano Banana 3 原生单次分层能力（`LAYER_DECOMPOSITION`），将卡牌拆分为 3–5 层 4 通道 RGBA 透明图层，支持实时透视视差与 **爆炸分层 X 光检视器**。
-4. **零 API Key 本地即时预览**：无需配置任何密钥，直接拖拽或 `Ctrl+V` 粘贴任意 TCG 卡牌 PNG 到浏览器即可获得实时 3D 立体预览。
+### 内置三种 3D 渲染模式与完整 Nano Banana 3（`v1beta`）特性
+1. **模式 1 · 无损纸质浮雕立体卡（`paper-relief`，默认推荐）**：先由 Nano Banana 3（`thinking_level: "high"`、无损 `image/png`）生成像素级对齐的四色刀模，再自动生成同分辨率二值遮挡硬遮罩，调用 **Nano Banana 3 `v1beta` 硬遮罩手术级编辑**（`ImageContent.annotations` `base_image` + `mask`）仅对遮挡区域背后做无痕补全，未遮挡背景 100% 保持原像素；随后 Node.js 裁切 **100% 原始卡面像素** 为 4 层，WebGL 渲染 10 切片 350gsm 象牙白切纸边缘（`paperThick`）、9 采样柔和层间纸影、细腻棉纸肌理与可选 **24K 局部烫金（`paper-gold`）**。
+2. **模式 A · 单次 G-Buffer 视差重打光（`gbuffer`）**：以 `thinking_level: "high"` 一次生成像素对齐 2×2 稠密视觉感知贴图集（`Albedo` + `Depth` + `OpenGL Normal` + `Subject/Foil Mask`），支持 **TCG 文本平面锁定**、Edge-NCC 自动防撕裂对齐与 `--albedo` 原图无损嫁接。
+3. **模式 B · 真多层破框手办立牌（`diorama`）**：调用 Nano Banana 3 原生 **单次全画幅多层拆解**（`background: "auto"`、`mime_type: "image/png"`、`thinking_level: "high"`，保留底层不透明 + 前景原生 RGBA 透明层），支持实时透视视差与 **爆炸分层 X 光检视器**。
+4. **原生 `2K`/`4K`/`8K` 超分、`svg_layering` 与 Gemini 4 Hydrogen 视觉规划**：支持 Nano Banana 3 纯图直出超分（`task: "upscale"`）、可编辑矢量分层提取（`task: "svg_layering"`）、多轮有状态精修（`previous_interaction_id`）及最新 **`gemini-4-hydrogen`** 卡牌自动视觉分析——同时也保留 **零 API Key 本地拖拽即时预览**。
 
 ### 收藏级工艺、真实卡背与一键导出
 - **纸雕质感与可选 TCG 工艺**：默认 350gsm 纯净纸质浮雕（`paper-relief`）与纸雕+局部 24K 烫金（`paper-gold`），同时支持克制高雅的收藏工艺切换（`sar-etch`、`dtcg-sp`、`opcg-manga`、`cosmos`、`gold`、`prism`、`pbr`）。
@@ -150,27 +152,28 @@ npm run studio
 ```
 
 浏览器打开 **`http://127.0.0.1:4390`** 即可启动 **BananaTCG 3D Studio**：
-1. **零 API Key** 直接欣赏内置 100% 原创 MIT 示例 3D 立体卡。
+1. **零 API Key** 直接欣赏内置 100% 原创示例 3D 立体卡。
 2. 拖拽或 `Ctrl+V` 粘贴任意 TCG 卡牌，立即获得本地 3D 预览。
 3. 点击 **API Key (BYOK)** 配置 Gemini 或中转接口（默认**仅当前会话内存模式**，密钥不落盘）。
 4. 上传自定义卡背（自动去白边），调节切纸白边厚度、视差深度、纸影柔和度或 24K 烫金，并一键导出 **`.html`**、**3D `.gif`**、**`.webm`** 或 **`.tcg3d.zip`**。
 
 #### 独立命令行 CLI 示例
 ```bash
-# 默认模式：无损 4 层纸质浮雕立体卡 + 自定义卡背
-npx bananatcg render ./my-card.png --mode paper-relief --back-image ./my-back.png --title "My Card"
+# 默认模式：无损 4 层纸质浮雕立体卡 + v1beta 硬遮罩精准背景补全 + 自定义卡背
+npx bananatcg render ./my-card.png --mode paper-relief --thinking high --image-size 2K --back-image ./my-back.png --title "My Card"
 
 # 使用已有 Nano Banana 3 四色刀模与纯净背景，本地裁切并导出离线 HTML
-npx bananatcg process-paper-relief --card ./my-card.png --mask ./mask.png --bg ./bg.png --back-image ./my-back.png --out ./tasks/my-card --export-html
+npx bananatcg process-paper-relief --input ./my-card.png --mask ./mask.png --bg ./bg.png --back-image ./my-back.png --out ./tasks/my-card --export-html
 
 # 模式 A：单次 G-Buffer 视差卡（支持原生 2K 超分 + 真实 AI 扩画边框）
 npx bananatcg render ./my-card.png --mode gbuffer --upscale --extended-art --foil dtcg-sp
 
-# 模式 B：真多层破框 Diorama（调用 Nano Banana 3 原生 LAYER_DECOMPOSITION）
-npx bananatcg render ./my-card.png --mode diorama --foil sar-etch
+# 模式 B：真多层破框 Diorama（Nano Banana 3 单次全画幅原生分层）
+npx bananatcg render ./my-card.png --mode diorama --thinking high --foil sar-etch
 
-# 独立调用 Nano Banana 3 原生 2K/4K 画质重制或扩画外延
+# 独立调用 Nano Banana 3 原生 2K/4K/8K 超分、可编辑分层 SVG 提取或扩画外延
 npx bananatcg upscale ./lowres-scan.png --size 2K
+npx bananatcg svg-layers ./my-card.png --size 2K --out ./my-card-layers.svg
 npx bananatcg extended-art ./my-card.png --out ./extended_art.png
 
 # 导出单文件离线浏览器 HTML 或便携 .tcg3d.zip
@@ -208,10 +211,10 @@ npx bananatcg pack ./tasks/my-card --out ./my-card.tcg3d.zip
 | **开发语言** | 严格模式 TypeScript（`tsc --noEmit`、ESM、Node.js `>=20`） |
 | **渲染引擎** | 零依赖 WebGL 1.0 自定义元素（`<banana-tcg>`） |
 | **默认 3D 管线** | 4 层前框锁定纸雕立体卡（`L0`–`L3`、10 切片 350gsm 哑光切纸白边、9 采样柔和阴影） |
-| **AI 模型能力** | Google Gemini Nano Banana 3（`gemini-nano-banana-3`）—— 支持 Antigravity 原生插件或 BYOK Gemini / OpenAI 中转 |
+| **AI 模型能力** | **Gemini Nano Banana 3（`gemini-nano-banana-3`，强烈推荐）**（`v1beta` `thinking_level`、硬遮罩 `image_metadata`、`2K`/`4K`/`8K` `upscale`、`svg_layering`、多轮 `previous_interaction_id`）+ **Gemini 4 Hydrogen（`gemini-4-hydrogen`）** 视觉规划 |
 | **导出格式** | 单文件离线 `.html`、纯 TS 3D 动图 `.gif`（`gifenc`，支持巡演与 360° 翻转）、60fps `.webm`、`.tcg3d.zip` |
 | **多语言支持** | English (`en`)、简体中文 (`zh`)、日本語 (`ja`) |
-| **开源协议** | MIT 开源协议 |
+| **开源协议** | GNU AGPL-3.0 |
 
 ---
 
@@ -233,7 +236,7 @@ npx bananatcg pack ./tasks/my-card --out ./my-card.tcg3d.zip
 不需要。导出的 **单文件 `.html`** 内置全部图层与 WebGL 引擎，任意浏览器双击即可离线交互；导出的 **3D `.gif`** 由纯 TypeScript 在浏览器直接渲染生成（无需 FFmpeg），可直接发微信、X/Twitter、Discord、小红书、B 站或嵌入 GitHub README。
 
 ### 这个 GitHub 仓库里包含受版权保护的实体卡图吗？
-不包含。仓库 [`demos/`](./demos/) 下的全部示例卡及内置卡背均为 100% 原创 MIT 开源素材。你本地收藏的商业 TCG 卡图可放在永久 `.gitignore` 忽略的 `local-samples/` 目录中，每次推送前运行 `npm run check:privacy` 即可自动拦截泄露风险。
+不包含。仓库 [`demos/`](./demos/) 下的全部示例卡及内置卡背均为 100% 原创开源素材。你本地收藏的商业 TCG 卡图可放在永久 `.gitignore` 忽略的 `local-samples/` 目录中，每次推送前运行 `npm run check:privacy` 即可自动拦截泄露风险。
 
 ---
 
@@ -262,7 +265,7 @@ bananatcg/
 │   ├── server/                     # 纯 Node HTTP + SSE Web Studio 后端
 │   ├── studio/                     # 独立 BYOK Web Studio 前端界面
 │   └── cli/                        # 独立命令行工具入口
-├── demos/                          # 100% 原创 MIT 示例卡
+├── demos/                          # 100% 原创内置示例卡
 ├── scripts/
 │   ├── build.mjs                   # esbuild 统一构建脚本
 │   └── check-privacy.mjs           # 发布前隐私与密钥自动检查脚本
@@ -289,4 +292,4 @@ BananaTCG 吸收并融合了以下三个优秀 MIT 开源项目的思路：
 
 ## 开源协议
 
-MIT — 详见 [`LICENSE`](./LICENSE)。
+GNU AGPL-3.0 — 详见 [`LICENSE`](./LICENSE)。

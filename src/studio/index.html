@@ -65,7 +65,29 @@
               <option value="diorama" data-i18n="optModeDiorama">Mode B · Native Multi-Layer 3D Pop-Out Diorama (RGBA)</option>
             </select>
           </div>
+          <div class="grid-2">
+            <div class="field-row">
+              <label for="thinkingLevelSelect" data-i18n="lblThinking">Thinking Level</label>
+              <select id="thinkingLevelSelect">
+                <option value="high" data-i18n="optThinkingHigh">High (Best Spatial Precision)</option>
+                <option value="medium" data-i18n="optThinkingMed">Medium (Balanced)</option>
+                <option value="minimal" data-i18n="optThinkingMin">Minimal (Fastest)</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label for="imageSizeSelect" data-i18n="lblImageSize">Output Resolution</label>
+              <select id="imageSizeSelect">
+                <option value="1K">1K (Fast)</option>
+                <option value="2K">2K (Sharp)</option>
+                <option value="4K">4K (Master)</option>
+              </select>
+            </div>
+          </div>
           <div class="nb3-options">
+            <label class="checkbox-row">
+              <input id="chkHardMask" type="checkbox" checked />
+              <span data-i18n="optHardMask">Nano Banana 3 v1beta Hard-Mask Surgical BG Inpaint</span>
+            </label>
             <label class="checkbox-row">
               <input id="chkUpscale" type="checkbox" />
               <span data-i18n="optUpscale">Nano Banana 3 Native 2K Remaster Upscale (UPSCALE)</span>
@@ -316,7 +338,7 @@
         </div>
         <div class="field-row">
           <label for="visionModelInput" data-i18n="lblVisionModel">Vision Planner Model</label>
-          <input id="visionModelInput" type="text" placeholder="gemini-2.5-flash" />
+          <input id="visionModelInput" type="text" placeholder="gemini-4-hydrogen" />
         </div>
       </div>
       <label class="checkbox-row">

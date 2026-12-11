@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
-import type { ApiProviderMode, CardManifest } from '../core/types.js';
+import type { ApiProviderMode, CardManifest, ThinkingLevel } from '../core/types.js';
 import {
   exportSingleFileHtml,
   packCardArchive,
@@ -190,7 +190,9 @@ export function createStudioServer(): http.Server {
           foilMode?: string;
           slab?: string;
           backStyle?: string;
-          imageSize?: '1K' | '2K';
+          imageSize?: '1K' | '2K' | '4K';
+          thinkingLevel?: ThinkingLevel;
+          hardMaskInpaint?: boolean;
           size?: number;
           useVisionPlanner?: boolean;
           upscaleSource?: boolean;
@@ -246,7 +248,9 @@ export function createStudioServer(): http.Server {
               ...(imageModel ? { imageModel } : {}),
               ...(visionModel ? { visionModel } : {}),
             },
-            imageSize: body.imageSize === '2K' ? '2K' : '1K',
+            imageSize: body.imageSize === '4K' ? '4K' : body.imageSize === '2K' ? '2K' : '1K',
+            thinkingLevel: body.thinkingLevel || 'high',
+            hardMaskInpaint: body.hardMaskInpaint !== false,
             size: Number(body.size || 640),
             foilMode: body.foilMode || '',
             slab: body.slab || 'none',
