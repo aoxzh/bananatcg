@@ -47,6 +47,11 @@ const backFileInput = document.getElementById('backFileInput') as HTMLInputEleme
 const backThumb = document.getElementById('backThumb') as HTMLImageElement;
 const backUploadTitle = document.getElementById('backUploadTitle') as HTMLDivElement;
 const btnClearBack = document.getElementById('btnClearBack') as HTMLButtonElement;
+const btnApiSettings = document.getElementById('btnApiSettings') as HTMLButtonElement;
+const lblImportZip = document.getElementById('lblImportZip') as HTMLLabelElement;
+const aiUpgradeBox = document.getElementById('aiUpgradeBox') as HTMLDivElement;
+const staticModeNotice = document.getElementById('staticModeNotice') as HTMLDivElement;
+const btnExportZip = document.getElementById('btnExportZip') as HTMLButtonElement;
 const zipInput = document.getElementById('zipInput') as HTMLInputElement;
 const cardTitleInput = document.getElementById('cardTitleInput') as HTMLInputElement;
 const genModeSelect = document.getElementById('genModeSelect') as HTMLSelectElement;
@@ -102,7 +107,44 @@ const visionModelInput = document.getElementById('visionModelInput') as HTMLInpu
 const sessionOnlyKey = document.getElementById('sessionOnlyKey') as HTMLInputElement;
 
 let currentLocale: Locale = detectInitialLocale();
+let isStaticPagesMode =
+  Boolean(document.querySelector('meta[name="bananatcg-static"][content="true"]')) ||
+  location.hostname.endsWith('.github.io');
 let serverHasKey = false;
+
+const STATIC_DEMO_CARDS: VaultCardItem[] = [
+  {
+    id: 'demos/chrono-astralis',
+    source: 'demos',
+    slug: 'chrono-astralis',
+    title: 'Chrono Astralis — 4-Layer Paper Relief & Extended Art',
+    mode: 'diorama',
+    foilMode: 'paper-relief',
+    layerCount: 4,
+    hasExtendedArt: true,
+    manifestUrl: './demos/chrono-astralis/card.manifest.json',
+  },
+  {
+    id: 'demos/solaria-seraphim',
+    source: 'demos',
+    slug: 'solaria-seraphim',
+    title: 'Solaria Seraphim — Sculpted 3D Relief G-Buffer',
+    mode: 'gbuffer',
+    foilMode: 'paper-relief',
+    layerCount: 1,
+    hasExtendedArt: false,
+    manifestUrl: './demos/solaria-seraphim/card.manifest.json',
+  },
+];
+
+function applyStaticModeUi(): void {
+  if (!isStaticPagesMode) return;
+  aiUpgradeBox.hidden = true;
+  staticModeNotice.hidden = false;
+  btnApiSettings.hidden = true;
+  lblImportZip.hidden = true;
+  btnExportZip.hidden = true;
+}
 let uploadedDataUri: string | null = null;
 let uploadedBackDataUri: string | null = null;
 let uploadedBackName: string | null = null;
@@ -178,7 +220,7 @@ function triggerBlobDownload(blob: Blob, filename: string): void {
 
 async function fetchViewerBundleSource(): Promise<string> {
   if (cachedViewerBundleJs) return cachedViewerBundleJs;
-  const res = await fetch('/viewer/banana-tcg.js');
+  const res = await fetch('./viewer/banana-tcg.js');
   if (!res.ok) throw new Error(`Viewer bundle unavailable (HTTP ${res.status})`);
   cachedViewerBundleJs = await res.text();
   return cachedViewerBundleJs;
@@ -499,34 +541,42 @@ async function selectVaultCard(item: VaultCardItem): Promise<void> {
 }
 
 async function refreshLibrary(autoSelectId: string | null = null): Promise<void> {
-  try {
-    const res = await fetch('/api/cards');
-    const data = (await res.json()) as { cards?: VaultCardItem[] };
-    const cards = data.cards || [];
-    cardLibraryEl.innerHTML = '';
-    if (!cards.length) {
-      cardLibraryEl.innerHTML = `<div class="empty-note">${tr('vaultEmpty')}</div>`;
-      return;
+  let cards: VaultCardItem[] = [];
+  if (isStaticPagesMode) {
+    cards = STATIC_DEMO_CARDS;
+  } else {
+    try {
+      const res = await fetch('./api/cards');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as { cards?: VaultCardItem[] };
+      cards = data.cards || [];
+    } catch {
+      isStaticPagesMode = true;
+      applyStaticModeUi();
+      cards = STATIC_DEMO_CARDS;
     }
-    for (const c of cards) {
-      const btn = document.createElement('button');
-      btn.className = 'vault-item';
-      btn.dataset.id = c.id;
-      const extTag = c.hasExtendedArt ? ' · AI Ext-Art' : '';
-      btn.innerHTML = `
-        <div>
-          <div class="vault-title">${c.title}</div>
-          <div class="vault-sub">${c.source.toUpperCase()} · ${c.mode === 'diorama' ? `Diorama (${c.layerCount}L)` : 'G-Buffer POM'} · ${c.foilMode}${extTag}</div>
-        </div>
-        <span>→</span>`;
-      btn.onclick = () => void selectVaultCard(c);
-      cardLibraryEl.appendChild(btn);
-    }
-    const target = (autoSelectId && cards.find((c) => c.id === autoSelectId)) || cards[0];
-    if (target) await selectVaultCard(target);
-  } catch {
-    cardLibraryEl.innerHTML = `<div class="empty-note">${tr('vaultOffline')}</div>`;
   }
+  cardLibraryEl.innerHTML = '';
+  if (!cards.length) {
+    cardLibraryEl.innerHTML = `<div class="empty-note">${tr('vaultEmpty')}</div>`;
+    return;
+  }
+  for (const c of cards) {
+    const btn = document.createElement('button');
+    btn.className = 'vault-item';
+    btn.dataset.id = c.id;
+    const extTag = c.hasExtendedArt ? ' · AI Ext-Art' : '';
+    btn.innerHTML = `
+      <div>
+        <div class="vault-title">${c.title}</div>
+        <div class="vault-sub">${c.source.toUpperCase()} · ${c.mode === 'diorama' ? `Diorama (${c.layerCount}L)` : 'G-Buffer POM'} · ${c.foilMode}${extTag}</div>
+      </div>
+      <span>→</span>`;
+    btn.onclick = () => void selectVaultCard(c);
+    cardLibraryEl.appendChild(btn);
+  }
+  const target = (autoSelectId && cards.find((c) => c.id === autoSelectId)) || cards[0];
+  if (target) await selectVaultCard(target);
 }
 
 document.getElementById('btnAwaken')!.onclick = () => cardEl.playAwakenReveal();
@@ -690,8 +740,14 @@ setLocale(currentLocale);
 syncSpinButtons();
 loadSavedApiSettings();
 updateSlabFieldsVisibility();
-fetch('/api/health')
-  .then((r) => r.json())
-  .then((h: { hasServerKey?: boolean }) => { serverHasKey = Boolean(h.hasServerKey); })
-  .catch(() => {});
+applyStaticModeUi();
+if (!isStaticPagesMode) {
+  fetch('./api/health')
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error('no-api'))))
+    .then((h: { hasServerKey?: boolean }) => { serverHasKey = Boolean(h.hasServerKey); })
+    .catch(() => {
+      isStaticPagesMode = true;
+      applyStaticModeUi();
+    });
+}
 void refreshLibrary();

@@ -19,6 +19,11 @@ const EN = {
   appSubtitle: 'PTCG SAR · DTCG SP/SEC · OPCG Manga Rare — Nano Banana 3 Native Layers, Sculpted 3D Relief & Collector Cases',
   btnApiSettings: 'API Key (BYOK)',
   btnImportZip: 'Import .tcg3d.zip',
+  privacyBadge: '100% LOCAL BROWSER · ZERO SERVER',
+  privacyText: 'Pure frontend client-side WebGL — zero backend, zero tracking, zero card uploads, and never logs or collects your API keys or private images.',
+  staticTitle: 'Zero-Key Pure Frontend Playground',
+  staticBody: 'Try built-in 3D demos or drop any TCG PNG + custom card back above for instant client-side 3D relief & offline .HTML / 3D .GIF export — zero uploads, zero API key required. For full 4-layer Nano Banana 3 AI paper-cut layering, install the Antigravity Plugin or run locally.',
+  staticRepoBtn: 'Open GitHub Repo (Antigravity Plugin & Local CLI) →',
 
   // Left Panel: Upload & AI Pipeline
   secUpload: '1. Front & Back Card Images',
@@ -202,6 +207,11 @@ const ZH: Record<I18nKey, string> = {
   appSubtitle: 'PTCG SAR · DTCG SP/SEC · OPCG 漫画卡 — Nano Banana 3 原生分层、元素浮雕雕刻与收藏卡砖',
   btnApiSettings: 'API 密钥 (BYOK)',
   btnImportZip: '导入 .tcg3d.zip',
+  privacyBadge: '100% 纯前端本地运行 · 无服务器',
+  privacyText: '纯浏览器前端静态运行 — 无后端服务器、无统计追踪、不上传你的卡图，绝不记录或收集任何 API Key 与个人隐私。',
+  staticTitle: '零 API Key 纯前端在线体验区',
+  staticBody: '可零密钥直接把玩内置 3D 示例卡，或在上方拖入任意 TCG 卡图与实体卡背，纯本地即时预览立体浮雕并导出离线 .HTML / 3D .GIF（全程不离开你的浏览器）。如需完整 4 层 Nano Banana 3 AI 纸雕分层，请安装 Antigravity 插件或本地运行。',
+  staticRepoBtn: '前往 GitHub 仓库（Antigravity 插件 / 本地运行）→',
 
   secUpload: '1. 上传卡牌正/背面图',
   dropFrontTitle: '卡牌正面：拖拽、点击或粘贴 (Ctrl+V)',
@@ -375,6 +385,11 @@ const JA: Record<I18nKey, string> = {
   appSubtitle: 'PTCG SAR・DTCG SP/SEC・OPCG コミパラ対応 — Nano Banana 3 ネイティブ分解・立体レリーフ・鑑定ケース',
   btnApiSettings: 'API キー設定 (BYOK)',
   btnImportZip: '.tcg3d.zip 読込',
+  privacyBadge: '100% 純フロントエンド動作・サーバーなし',
+  privacyText: '完全ブラウザ内完結の静的 WebGL アプリ — バックエンド・解析ツール・画像アップロード一切なし。API キーや個人画像を記録・送信することは決してありません。',
+  staticTitle: 'API キー不要・純フロントエンド体験モード',
+  staticBody: '内蔵 3D デモカードの鑑賞や、お手元の TCG カード PNG・実物裏面のドロップによる即席 3D プレビュー＆オフライン .HTML / 3D .GIF 書き出しをすべてブラウザ内完結・キー不要で体験できます。本格的な 4 層 Nano Banana 3 分解は Antigravity プラグインまたはローカル実行をご利用ください。',
+  staticRepoBtn: 'GitHub リポジトリを開く（Antigravity プラグイン / CLI）→',
 
   secUpload: '1. カード表面・裏面画像',
   dropFrontTitle: 'カード表面：ドラッグ・クリック・貼付 (Ctrl+V)',

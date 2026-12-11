@@ -12,6 +12,7 @@
 
 *Lossless AI Paper-Cut Layering (Gemini Nano Banana 3) · Zero-Dependency WebGL 1.0 · Antigravity Plugin (Skill + 3D MCP App) · Standalone BYOK Web Studio & CLI · Offline HTML & 3D GIF Export*
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Zero--Key_Online_Playground-10b981?logo=githubpages&logoColor=white)](https://aoxzh.github.io/bananatcg/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?logo=typescript&logoColor=white)](./tsconfig.json)
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A520-22c55e?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![WebGL](https://img.shields.io/badge/Viewer-Zero--Dep_WebGL_1.0-38bdf8)](./src/viewer/banana-tcg.ts)
@@ -32,18 +33,26 @@
 
 ---
 
+## Live Zero-Key Online Demo (GitHub Pages)
+
+> **▶ [Launch BananaTCG Interactive 3D Playground (No API Key Required)](https://aoxzh.github.io/bananatcg/)**
+>
+> **100% Pure Frontend · Zero Server · Zero Privacy / Key Collection:** The GitHub Pages demo is a static client-side WebGL app with **no backend server, no analytics/tracking, no image uploads, and zero API key logging or storage**. Every card you drop, custom card back you trim, and `.html` / 3D `.gif` you export runs strictly inside your own browser memory and never leaves your device.
+
+---
+
 ## 30s Launch Promo Video & Visual Showcase
 
 <div align="center">
 
-<a href="https://github.com/aoxzh/bananatcg/releases/download/v1.0.0/BananaTCG_Launch_Promo_30s.mp4">
+<a href="./assets/showcase/BananaTCG_Launch_Promo_30s.mp4">
   <img src="./assets/showcase/promo-preview.gif" width="820" alt="BananaTCG 30s Launch Promo Preview — 3D Tactile Paper-Relief Shadowbox TCG Cards" />
 </a>
 
 <p>
-  <strong>▶ <a href="https://github.com/aoxzh/bananatcg/releases/download/v1.0.0/BananaTCG_Launch_Promo_30s.mp4">Watch / Download Full 30s HD Promo Video with Audio (1280×720 MP4)</a></strong>
+  <strong>▶ <a href="./assets/showcase/BananaTCG_Launch_Promo_30s.mp4">Watch / Download Full 30s HD Promo Video with Audio (1280×720 MP4)</a></strong>
   &nbsp;·&nbsp;
-  <a href="./assets/showcase/BananaTCG_Launch_Promo_30s.mp4">Repository MP4 File</a>
+  <strong><a href="https://aoxzh.github.io/bananatcg/">Try Zero-Key Live Demo ↗</a></strong>
 </p>
 
 </div>

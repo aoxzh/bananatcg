@@ -1,6 +1,7 @@
 # Dependencies & build artifacts
 node_modules/
 dist/
+dist-pages/
 npm-debug.log*
 pnpm-debug.log*
 yarn-error.log*

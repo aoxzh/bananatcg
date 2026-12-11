@@ -12,6 +12,7 @@
 
 *ロスレス AI ペーパーカット階層化（Gemini Nano Banana 3） · 依存ゼロ WebGL 1.0 · Antigravity プラグイン（Skill + 3D MCP App） · スタンドアロン BYOK Web Studio & CLI · 単一オフライン HTML & 3D GIF 書き出し*
 
+[![ライブデモ](https://img.shields.io/badge/%E3%83%A9%E3%82%A4%E3%83%96%E3%83%87%E3%83%A2-API%E3%82%AD%E3%83%BC%E4%B8%8D%E8%A6%81_Pages-10b981?logo=githubpages&logoColor=white)](https://aoxzh.github.io/bananatcg/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?logo=typescript&logoColor=white)](./tsconfig.json)
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A520-22c55e?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![WebGL](https://img.shields.io/badge/Viewer-Zero--Dep_WebGL_1.0-38bdf8)](./src/viewer/banana-tcg.ts)
@@ -32,18 +33,26 @@
 
 ---
 
+## オンライン無料体験デモ（GitHub Pages・API キー不要）
+
+> **▶ [BananaTCG 3D ライブデモを開く（インストール・API キー一切不要）](https://aoxzh.github.io/bananatcg/)**
+>
+> **100% 純フロントエンド動作・バックエンドなし・プライバシー＆キー完全保護**：GitHub Pages デモは静的クライアントサイド WebGL アプリとして完全にブラウザ内メモリのみで動作します。**バックエンドサーバー・アクセス解析・画像アップロードは一切なく、API キーや個人画像を記録・保存・送信することは決してありません。** 内蔵 3D デモの鑑賞や手元カード画像の即席 3D プレビュー、オフライン `.html` / 3D `.gif` 書き出しを安心して体験できます。
+
+---
+
 ## 30 秒プロモーション動画 ＆ スクリーンショット
 
 <div align="center">
 
-<a href="https://github.com/aoxzh/bananatcg/releases/download/v1.0.0/BananaTCG_Launch_Promo_30s.mp4">
+<a href="./assets/showcase/BananaTCG_Launch_Promo_30s.mp4">
   <img src="./assets/showcase/promo-preview.gif" width="820" alt="BananaTCG 30秒プロモ動画プレビュー — 3D ペーパーレリーフ・シャドーボックス TCG" />
 </a>
 
 <p>
-  <strong>▶ <a href="https://github.com/aoxzh/bananatcg/releases/download/v1.0.0/BananaTCG_Launch_Promo_30s.mp4">音声付きフル 30 秒 HD プロモ動画を視聴 / ダウンロード（1280×720 MP4）</a></strong>
+  <strong>▶ <a href="./assets/showcase/BananaTCG_Launch_Promo_30s.mp4">音声付きフル 30 秒 HD プロモ動画を視聴 / ダウンロード（1280×720 MP4）</a></strong>
   &nbsp;·&nbsp;
-  <a href="./assets/showcase/BananaTCG_Launch_Promo_30s.mp4">リポジトリ内 MP4 ファイル</a>
+  <strong><a href="https://aoxzh.github.io/bananatcg/">API キー不要ライブデモを試す ↗</a></strong>
 </p>
 
 </div>

@@ -5,7 +5,7 @@
   "type": "module",
   "license": "AGPL-3.0-only",
   "author": "aoxzh (https://x.com/aoxzh)",
-  "homepage": "https://github.com/aoxzh/bananatcg#readme",
+  "homepage": "https://aoxzh.github.io/bananatcg/",
   "repository": {
     "type": "git",
     "url": "https://github.com/aoxzh/bananatcg.git"
@@ -20,6 +20,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "node scripts/build.mjs",
+    "build:pages": "node scripts/build.mjs && node scripts/build-pages.mjs",
     "studio": "node dist/server/index.mjs",
     "mcp": "node dist/mcp-server/server.mjs",
     "cli": "node dist/cli/bananatcg.mjs",

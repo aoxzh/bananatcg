@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BananaTCG — 3D Holographic TCG Card Studio</title>
-  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
-  <link rel="stylesheet" href="/studio.css" />
+  <title>BananaTCG — 3D Tactile Paper-Relief TCG Card Studio</title>
+  <link rel="icon" type="image/svg+xml" href="./logo.svg" />
+  <link rel="stylesheet" href="./studio.css" />
 </head>
 <body>
   <header class="header">
     <div class="brand">
-      <img src="/logo.svg" alt="BananaTCG" class="brand-logo" />
+      <img src="./logo.svg" alt="BananaTCG" class="brand-logo" />
       <div>
         <h1>BananaTCG <span class="tag" data-i18n="appTag">TCG 3D STUDIO</span></h1>
         <p class="subtitle" data-i18n="appSubtitle">PTCG SAR · DTCG SP/SEC · OPCG Manga Rare — Nano Banana 3 Native Layers, Sculpted 3D Relief &amp; Collector Cases</p>
@@ -23,10 +23,15 @@
         <button type="button" class="lang-btn" data-lang="en">EN</button>
       </div>
       <button id="btnApiSettings" class="btn btn-accent" data-i18n="btnApiSettings">API Key (BYOK)</button>
-      <label class="btn" for="zipInput" data-i18n="btnImportZip">Import .tcg3d.zip</label>
+      <label id="lblImportZip" class="btn" for="zipInput" data-i18n="btnImportZip">Import .tcg3d.zip</label>
       <input id="zipInput" type="file" accept=".zip" hidden />
     </div>
   </header>
+
+  <div id="privacyBanner" class="privacy-banner" role="status">
+    <span class="privacy-badge" data-i18n="privacyBadge">100% LOCAL BROWSER · ZERO SERVER</span>
+    <span class="privacy-text" data-i18n="privacyText">Pure frontend client-side WebGL app — zero telemetry, zero card uploads, and never logs, stores, or transmits your API keys or private images.</span>
+  </div>
 
   <main class="workspace">
     <!-- Left Panel: Front & Back Upload, Nano Banana 3 Native Controls & Vault -->
@@ -50,6 +55,16 @@
             <button type="button" id="btnClearBack" class="icon-btn" data-i18n-title="dropBackClearTitle" title="Clear custom back" hidden>✕</button>
           </div>
           <input id="backFileInput" type="file" accept="image/*" hidden />
+        </div>
+
+        <div class="static-notice" id="staticModeNotice" hidden>
+          <div class="static-notice-title" data-i18n="staticTitle">Zero-Key Pure Frontend Playground</div>
+          <p class="static-notice-body" data-i18n="staticBody">
+            Try built-in 3D demos or drop any TCG PNG + custom card back above for instant client-side 3D relief &amp; offline .HTML / 3D .GIF export — zero uploads, zero API key required. For full 4-layer Nano Banana 3 AI paper-cut layering, install the Antigravity Plugin or run locally.
+          </p>
+          <a class="btn btn-accent full-width" href="https://github.com/aoxzh/bananatcg" target="_blank" rel="noopener noreferrer" data-i18n="staticRepoBtn">
+            Open GitHub Repo (Antigravity Plugin &amp; Local CLI) →
+          </a>
         </div>
 
         <div class="ai-box" id="aiUpgradeBox">
@@ -352,6 +367,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="/studio.js"></script>
+  <script type="module" src="./studio.js"></script>
 </body>
 </html>

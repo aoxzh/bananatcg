@@ -12,6 +12,7 @@
 
 *无损 AI 纸雕分层（Gemini Nano Banana 3） · 零依赖 WebGL 1.0 · Antigravity 插件（Skill + 侧边栏 3D MCP App） · 独立 BYOK Web Studio & CLI · 单文件离线 HTML & 3D GIF 导出*
 
+[![在线体验](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E4%BD%93%E9%AA%8C-%E9%9B%B6Key%E7%BA%AF%E5%89%8D%E7%AB%AF_Demo-10b981?logo=githubpages&logoColor=white)](https://aoxzh.github.io/bananatcg/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?logo=typescript&logoColor=white)](./tsconfig.json)
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A520-22c55e?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![WebGL](https://img.shields.io/badge/Viewer-Zero--Dep_WebGL_1.0-38bdf8)](./src/viewer/banana-tcg.ts)
@@ -32,18 +33,26 @@
 
 ---
 
+## 在线零 Key 体验（GitHub Pages 纯前端）
+
+> **▶ [立即打开 BananaTCG 在线 3D 体验页（无需 API Key / 无需安装）](https://aoxzh.github.io/bananatcg/)**
+>
+> **100% 纯前端静态运行 · 无后端服务器 · 绝不暴露隐私或记录密钥**：GitHub Pages 体验站完全在你的本地浏览器内存内运行，**没有任何后端接口、无统计追踪、不上传你的任何卡图或自定义卡背，绝不记录、存储或回传任何 API Key**。支持直接把玩内置 3D 示例卡、拖入任意本地卡图即时预览，并纯前端离线导出 `.html` 与 3D `.gif`。
+
+---
+
 ## 30 秒功能宣传视频与实机截图
 
 <div align="center">
 
-<a href="https://github.com/aoxzh/bananatcg/releases/download/v1.0.0/BananaTCG_Launch_Promo_30s.mp4">
+<a href="./assets/showcase/BananaTCG_Launch_Promo_30s.mp4">
   <img src="./assets/showcase/promo-preview.gif" width="820" alt="BananaTCG 30秒宣传视频预览 — 3D 纸质浮雕 TCG 立体卡牌" />
 </a>
 
 <p>
-  <strong>▶ <a href="https://github.com/aoxzh/bananatcg/releases/download/v1.0.0/BananaTCG_Launch_Promo_30s.mp4">点击观看 / 下载完整 30 秒高清有声宣传视频（1280×720 MP4）</a></strong>
+  <strong>▶ <a href="./assets/showcase/BananaTCG_Launch_Promo_30s.mp4">点击观看 / 下载完整 30 秒高清有声宣传视频（1280×720 MP4）</a></strong>
   &nbsp;·&nbsp;
-  <a href="./assets/showcase/BananaTCG_Launch_Promo_30s.mp4">仓库原视频文件</a>
+  <strong><a href="https://aoxzh.github.io/bananatcg/">打开零 Key 纯前端体验站 ↗</a></strong>
 </p>
 
 </div>

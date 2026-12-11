@@ -12,6 +12,8 @@ const ROOT = process.cwd();
 const IGNORE_DIRS = new Set([
   '.git',
   'node_modules',
+  'dist',
+  'dist-pages',
   'local-samples',
   'tasks',
   'output',
